@@ -56,7 +56,8 @@ protect the data, so never put the Supabase **service_role** key in this reposit
 - **Add a board member:** Table Editor > `board` > insert their lowercase email.
 - **Give a project leader access:** add them to their project's team as **Project Leader** with
   their ND email. They can sign in right away and see only that project.
-- **New season:** change the season on each new project, or ask for a "start new season" button.
+- **New season:** Projects page > **Start new season**. Tick the returning projects; company details, address, bio and team size carry over, and teams, trip details and confirmations start empty. Last season stays in the season menu.
+- **Adding a team fast:** on a project, **Paste a team from a spreadsheet** takes rows copied from Excel, Google Sheets or a form export, with or without a header row.
 
 ## Handing it over
 Add next year's leaders as members of the Supabase organization and the GitHub repository (or

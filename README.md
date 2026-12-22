@@ -11,8 +11,10 @@ Supabase database. Neither needs a credit card.
 
 | Person | Sees | Can change |
 |---|---|---|
-| Board member (listed in the `board` table) | Everything | Everything, plus undo anyone's change |
+| Exec board member (listed in the `board` table) | Everything | Everything, plus undo anyone's change |
+| Division director (listed in the `directors` table) | Their division's projects and teams, and bus days | Their division's lineup (add, remove, start the new season), leaders and teams |
 | Project leader (listed as "Project Leader" on a team, with their ND email) | Only their own project, its team, and bus days | Their project's details and team; presses **Confirm** when it's right |
+| Team member with a project's sign-up link | Only their own entry | Their own name, 900 number, cell and birthday |
 | Anyone else | Nothing | Nothing |
 
 Every change is recorded with who made it and when. Board members see it under
@@ -54,9 +56,12 @@ protect the data, so never put the Supabase **service_role** key in this reposit
 
 ## Everyday use
 - **Add a board member:** Table Editor > `board` > insert their lowercase email.
+- **Add a division director:** SQL Editor: `insert into directors(email, division) values ('name@nd.edu', 'Finance');` (division spelled exactly as in the roster; one row per division).
 - **Give a project leader access:** add them to their project's team as **Project Leader** with
   their ND email. They can sign in right away and see only that project.
 - **New season:** Projects page > **Start new season**. Tick the returning projects; company details, address, bio and team size carry over, and teams, trip details and confirmations start empty. Last season stays in the season menu.
+- **All project leaders at once:** Projects page > **Paste project leaders**. Paste the Qualtrics export with its header row, confirm what each column is, fix any rows whose project didn't match, then add.
+- **Members enter their own details:** on a project, **Create sign-up link**. Share the link or QR code; members sign in with their school Google account and fill in only their own entry.
 - **Adding a team fast:** on a project, **Paste a team from a spreadsheet** takes rows copied from Excel, Google Sheets or a form export, with or without a header row.
 
 ## Handing it over

@@ -1,7 +1,7 @@
 # SIBC roster
 
 A small website that replaces the SIBC master roster spreadsheet. Board members and project
-leaders sign in with their Notre Dame Google account (or a one-time email link) and work from
+leaders sign in with their Notre Dame Google account and work from
 one shared, live copy of every project, team, travel day and bus.
 
 It costs nothing to run: the page is hosted free on GitHub Pages and the data lives in a free
@@ -39,10 +39,7 @@ Every change is recorded with who made it and when. Board members see it under
 5. In Supabase: **Authentication > URL Configuration**: set **Site URL** to your GitHub Pages address
    (step 3 below) and add the same address under **Redirect URLs**.
 
-If Notre Dame blocks outside apps from Google sign-in, people can use **Email me a sign-in link**
-instead. Supabase's built-in email sender only sends a few emails an hour, which is fine for
-occasional sign-ins. For a big first day, connect a free email sender (for example Resend's free
-plan) under **Authentication > Emails > SMTP Settings**.
+Sign-in is Google only. In Supabase, **Authentication > Sign In / Providers > Email** can be turned off so nobody signs in another way.
 
 ### 3. Website (GitHub Pages)
 1. Put these files in a GitHub repository (ideally one owned by a club GitHub organization so it

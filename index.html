@@ -10,9 +10,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0b1433;--bg2:#121d45;--bg3:#1a2757;--line:#2a3a75;--ink:#eef1fb;--mute:#a7b0d4;--teal:#4fc1c6;--blue:#3b4fd8;--yel:#f7e463;--red:#e8452c;--ok:#4fc1c6}
-:root[data-theme=light]{color-scheme:light;--bg:#f4f6fc;--bg2:#ffffff;--bg3:#e6eaf7;--line:#cdd4ec;--ink:#0b1433;--mute:#4a557f;--teal:#16858a;--blue:#3b4fd8;--yel:#8a6d00;--red:#c4321b;--ok:#16858a}
-@media(prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#f4f6fc;--bg2:#ffffff;--bg3:#e6eaf7;--line:#cdd4ec;--ink:#0b1433;--mute:#4a557f;--teal:#16858a;--yel:#8a6d00;--red:#c4321b;--ok:#16858a}}
+:root{color-scheme:dark;--bg:#000e3f;--bg2:#0a1a52;--bg3:#132565;--line:#24387e;--ink:#eef1fb;--mute:#a9b3d6;--teal:#95c227;--acc:#95c227;--blue:#5b7be0;--yel:#a9c4ff;--red:#ef5a3c;--ok:#95c227}
+:root[data-theme=light]{color-scheme:light;--bg:#f5f7fb;--bg2:#ffffff;--bg3:#e8ecf6;--line:#cfd6ea;--ink:#000e3f;--mute:#47527c;--teal:#4d7a10;--acc:#95c227;--blue:#24399a;--yel:#c9d8ff;--red:#c4321b;--ok:#4d7a10}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#f5f7fb;--bg2:#ffffff;--bg3:#e8ecf6;--line:#cfd6ea;--ink:#000e3f;--mute:#47527c;--teal:#4d7a10;--acc:#95c227;--blue:#24399a;--yel:#c9d8ff;--red:#c4321b;--ok:#4d7a10}}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;margin:0}
@@ -22,18 +22,18 @@ h3{font-size:18px;font-weight:600}
 a{color:var(--teal)}
 .wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,28px)}
 body.out nav,body.out #season{display:none}
-header{background:#0b1433;color:#eef1fb;border-bottom:1px solid #2a3a75;position:sticky;top:0;z-index:5}
+header{background:#000e3f;color:#eef1fb;border-bottom:3px solid #95c227;position:sticky;top:0;z-index:5}
 header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-block:12px}
 header .brand{font:800 22px "Red Hat Display",sans-serif;margin-inline-end:auto}
-header .brand span{color:#4fc1c6}
+header .brand span{color:#95c227}
 nav{display:flex;gap:4px;overflow-x:auto;max-width:100%}
 nav button{flex:none}
-#season{width:auto;background:#1a2757;color:#fff;border-color:#2a3a75}
+#season{width:auto;background:#132565;color:#fff;border-color:#24387e}
 @media(max-width:700px){header{position:static}}
-nav button{background:none;border:0;color:#a7b0d4;font:600 15px "Red Hat Text",sans-serif;padding:10px 12px;border-radius:8px;min-height:44px;cursor:pointer;white-space:nowrap}
-nav button[aria-current=page]{background:#1a2757;color:#fff}
+nav button{background:none;border:0;color:#b9c2e2;font:600 15px "Red Hat Text",sans-serif;padding:10px 12px;border-radius:8px;min-height:44px;cursor:pointer;white-space:nowrap}
+nav button[aria-current=page]{background:#132565;color:#fff;box-shadow:inset 0 -3px 0 #95c227}
 button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
-.btn{background:var(--teal);color:#0b1433;border:0;border-radius:8px;padding:10px 16px;min-height:44px;font-weight:700;cursor:pointer}
+.btn{background:var(--acc);color:#000e3f;border:0;border-radius:8px;padding:10px 16px;min-height:44px;font-weight:700;cursor:pointer}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .btn.danger{background:var(--red);color:#fff}
 .btn:focus-visible,nav button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.chip:focus-visible,tr[tabindex]:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
@@ -42,13 +42,13 @@ textarea{min-height:80px;resize:vertical}
 label{display:block;font-size:13px;color:var(--mute);font-weight:500}
 label>input,label>select,label>textarea{margin-top:4px;color:var(--ink);font-weight:400}
 .check{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink);min-height:44px}
-.check input{width:22px;min-height:22px;height:22px;accent-color:var(--teal)}
+.check input{width:22px;min-height:22px;height:22px;accent-color:var(--acc)}
 main{padding-block:24px 64px}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:16px}
 .bar>label{flex:1 1 180px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .chip{border:1px solid var(--line);background:var(--bg2);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:14px;font-weight:500}
-.chip[aria-pressed=true]{background:var(--teal);color:#0b1433;border-color:var(--teal)}
+.chip[aria-pressed=true]{background:var(--acc);color:#000e3f;border-color:var(--acc)}
 .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:16px 0 28px}
 .kpi{background:var(--bg2);padding:14px 16px}
 .kpi b{display:block;font:800 clamp(28px,4vw,38px)/1 "Red Hat Display",sans-serif}
@@ -78,7 +78,7 @@ tbody tr[tabindex]{cursor:pointer}
 tbody tr[tabindex]:hover{background:var(--bg3)}
 .card{background:var(--bg2);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;margin:1px 4px 1px 0;white-space:nowrap}
-.t-bus{background:var(--teal);color:#0b1433}.t-night{background:var(--yel);color:#0b1433}.t-virt{background:var(--blue);color:#fff}.t-flag{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}.t-ok{color:var(--ok);font-weight:700}
+.t-bus{background:var(--acc);color:#000e3f}.t-night{background:var(--yel);color:#000e3f}.t-virt{background:var(--blue);color:#fff}.t-flag{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}.t-ok{color:var(--ok);font-weight:700}
 .mute{color:var(--mute)}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .empty{padding:28px;text-align:center;color:var(--mute)}
@@ -86,7 +86,7 @@ tbody tr[tabindex]:hover{background:var(--bg3)}
 .note.err{background:color-mix(in srgb,var(--red) 20%,var(--bg2))}
 #panel{position:fixed;inset:0;display:none;z-index:10}
 #panel.open{display:block}
-#panel .scrim{position:absolute;inset:0;background:rgb(5 9 25/.6)}
+#panel .scrim{position:absolute;inset:0;background:rgb(0 8 36/.6)}
 #panel .sheet{position:absolute;top:0;right:0;bottom:0;width:min(760px,100%);background:var(--bg);border-left:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain}
 .sheet .top{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;gap:12px;align-items:center;z-index:2}
 .sheet .top h2{margin-inline-end:auto}
@@ -99,9 +99,9 @@ tbody tr[tabindex]:hover{background:var(--bg3)}
 .flags{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
 .mrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:var(--bg2)}
 .mrow .acts{display:flex;gap:8px;align-items:end}
-#auth{display:flex;gap:8px;align-items:center}#auth .who{font-size:14px;color:#a7b0d4;max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.btn.hd.ghost{color:#eef1fb;border-color:#2a3a75}
-dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:24px;width:min(420px,92vw)}dialog::backdrop{background:rgb(5 9 25/.6)}dialog h2{margin-bottom:8px}
+#auth{display:flex;gap:8px;align-items:center}#auth .who{font-size:14px;color:#b9c2e2;max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn.hd.ghost{color:#eef1fb;border-color:#24387e}
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:24px;width:min(420px,92vw)}dialog::backdrop{background:rgb(0 8 36/.6)}dialog h2{margin-bottom:8px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
 .toast.show{opacity:1}
 pre,.scroll{overflow-x:auto}
@@ -129,11 +129,9 @@ pre,.scroll{overflow-x:auto}
 <div id="panel" aria-hidden="true"><div class="scrim" data-close></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ptitle" id="sheet"></div></div>
 <div class="toast" id="toast" role="status"></div>
 <dialog id="login" aria-labelledby="ltitle"><h2 id="ltitle">Sign in</h2>
- <p class="mute">Use your Notre Dame email. Board members see every project; project leaders see their own.</p>
+ <p class="mute">Board members see every project; project leaders see their own.</p>
  <button class="btn" id="google" style="width:100%">Continue with Google</button>
- <p class="mute" style="text-align:center;margin:12px 0">or get a link by email</p>
- <form id="magic"><label>Email<input id="lemail" type="email" autocomplete="email" required></label><button class="btn ghost" style="width:100%;margin-top:10px">Email me a sign-in link</button></form>
- <p id="lmsg" class="mute" role="status"></p>
+ <p class="mute" style="margin-top:12px">Sign in with your Notre Dame Google account.</p>
  <button class="btn ghost" id="closelogin" type="button">Close</button></dialog>
 <script>
 {
@@ -446,12 +444,7 @@ document.addEventListener('click',async e=>{
   else if(t.id==='google'){const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{hd:CFG.emailDomain||''}}});if(error)toast(error.message)}
   else if(t.id==='closelogin')$('#login').close();
 });
-$('#magic').addEventListener('submit',async e=>{
-  e.preventDefault();const email=$('#lemail').value.trim();if(!email)return;
-  const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:true}});
-  $('#lmsg').textContent=error?('Could not send: '+error.message):`Check ${email} for a sign-in link.`;
-});
-const LANDING=`<div style="max-width:560px;padding:48px 0"><h1>SIBC project roster</h1><p class="lede">Board members and project leaders sign in with their Notre Dame email to see and confirm project details, teams and travel.</p><p><button class="btn" id="signin">Sign in</button></p></div>`;
+const LANDING=`<div style="max-width:560px;padding:48px 0"><h1>SIBC project roster</h1><p class="lede">Board members and project leaders sign in with their Notre Dame Google account to see and confirm project details, teams and travel.</p><p><button class="btn" id="signin">Sign in</button></p></div>`;
 const CFG=window.SIBC_CONFIG||{};
 if(!CFG.supabaseUrl||!CFG.supabaseAnonKey||!window.supabase){$('#status').className='note err';$('#status').textContent='This copy is not connected to a database yet. Fill in config.js (see README).'}
 else{

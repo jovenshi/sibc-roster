@@ -59,7 +59,7 @@ protect the data, so never put the Supabase **service_role** key in this reposit
 - **Add a division director:** SQL Editor: `insert into directors(email, division) values ('name@nd.edu', 'Finance');` (division spelled exactly as in the roster; one row per division).
 - **Give a project leader access:** add them to their project's team as **Project Leader** with
   their ND email. They can sign in right away and see only that project.
-- **New season:** Projects page > **Start new season**. Tick the returning projects; company details, address, bio and team size carry over, and teams, trip details and confirmations start empty. Last season stays in the season menu.
+- **New season:** the season is set once in `config.js` (`currentSeason`, now "Spring 2027"), so nobody types it. Each semester, edit that one line on GitHub (e.g. to "Fall 2027"). Then on the Projects page, **Carry projects into …** copies the ticked returning projects from the previous season; ones already carried over are marked, so co-directors can safely add ones that were missed. New projects always go into the current season.
 - **All project leaders at once:** Projects page > **Paste project leaders**. Paste the Qualtrics export with its header row, confirm what each column is, fix any rows whose project didn't match, then add.
 - **Members enter their own details:** on a project, **Create sign-up link**. Share the link or QR code; members sign in with their school Google account and fill in only their own entry.
 - **Adding a team fast:** on a project, **Paste a team from a spreadsheet** takes rows copied from Excel, Google Sheets or a form export, with or without a header row.

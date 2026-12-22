@@ -227,7 +227,7 @@ function vProjects(){
   return `<div class="bar"><h1 style="flex:1 1 100%">Projects</h1>
    <label>Search<input id="q" type="search" value="${esc(S.q)}" placeholder="Company, city, note"></label>
    <label>Division<select id="div"><option value="">All divisions</option>${DIVS.map(d=>`<option ${d===S.div?'selected':''}>${esc(d)}</option>`).join('')}</select></label>
-   ${lineup()?'<button class="btn" id="newp">New project</button><button class="btn ghost" id="newseasonbtn">Start new season</button><button class="btn ghost" id="plpastebtn">Paste project leaders</button>':''}<button class="btn ghost" id="csvp">Copy as CSV</button></div>
+   ${lineup()?'<button class="btn" id="newp">New project</button><button class="btn ghost" id="newseasonbtn">Carry projects into ${esc(CUR)}</button><button class="btn ghost" id="plpastebtn">Paste project leaders</button>':''}<button class="btn ghost" id="csvp">Copy as CSV</button></div>
   <div class="chips" role="group" aria-label="Saved views">${Object.entries(FILTERS).map(([k,[l,fn]])=>`<button class="chip" data-f="${k}" aria-pressed="${S.filter===k}">${esc(l)} <span class="mute">${proj().filter(fn).length}</span></button>`).join('')}</div>
   <div class="card">${L.length?`<table class="stack"><thead><tr><th>Project</th><th>Division</th><th>Date</th><th>Where</th><th>Team</th><th>Flags</th></tr></thead><tbody>${L.map(p=>{const n=sz(p),f=flags(p);return `<tr tabindex="0" data-open="${esc(p.id)}"><td><b>${esc(p.name)}</b><br>${tags(p)}</td><td>${esc(p.division)}</td><td class="num">${esc(p.travel?.virtual?'Virtual':fmtDate(p.travel?.date)||'—')}</td><td>${esc(p.travel?.city||'')}</td><td class="num">${n.entered} / ${n.planned}</td><td>${f.length?f.map(x=>`<span class="tag t-flag">${esc(x)}</span>`).join(''):'<span class="t-ok">All set</span>'}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">No projects match.</div>'}</div>`;
 }
@@ -306,7 +306,7 @@ function panel(){
    ${fld(p,'status.generalDues','All general dues paid','check')}${fld(p,'status.travelDues','All travel dues paid','check')}</div></section>
   <section><h3>Company</h3><div class="grid">
    ${fld(p,'name','Project name')}<label>Division<select data-f="division" ${S.board?'':'disabled'}>${DIVS.map(d=>`<option ${d===p.division?'selected':''}>${esc(d)}</option>`).join('')}</select></label>
-   ${fld(p,'contacts','Company contacts')}${fld(p,'contactEmails','Contact emails')}${fld(p,'meetingTime','Weekly meeting time')}${fld(p,'season','Season')}
+   ${fld(p,'contacts','Company contacts')}${fld(p,'contactEmails','Contact emails')}${fld(p,'meetingTime','Weekly meeting time')}${S.board?fld(p,'season','Season',[...new Set([p.season,CUR,...[...S.projects.values()].map(x=>x.season)].filter(Boolean))].sort((a,b)=>seasonKey(b)-seasonKey(a))):`<label>Season<input value="${esc(p.season)}" disabled></label>`}
    ${fld(p,'commentary','Commentary','area')}${fld(p,'bio','Website bio','area')}</div></section>
   <section><h3>Meeting rooms</h3>${(p.rooms||[]).length?`<table><tbody>${p.rooms.map(r=>`<tr><td>${esc(r.room)}</td><td>${esc(r.day)}</td><td class="num">${esc(r.time)}</td><td>${r.sao?'<span class="t-ok">SAO approved</span>':'<span class="mute">Not approved</span>'}</td></tr>`).join('')}</tbody></table>`:'<p class="mute">No room booked.</p>'}</section>
   <section id="hist"><h3>Recent changes</h3><p class="mute">Loading…</p></section>
@@ -325,13 +325,14 @@ function render(){
   if(keep){const el=document.getElementById(keep.id);if(el){el.focus();try{el.setSelectionRange(keep.s,keep.s)}catch(e){}}}
   if(S.open&&!$('#sheet').contains(document.activeElement))panel();
 }
+const CUR=(window.SIBC_CONFIG||{}).currentSeason||'Spring 2027';
+const prevSeason=()=>{const ss=[...new Set([...S.projects.values()].map(p=>p.season).filter(x=>x&&seasonKey(x)<seasonKey(CUR)))].sort((a,b)=>seasonKey(b)-seasonKey(a));return ss[0]||''};
 const mgr=p=>S.board||(!!p&&S.divs.has(p.division));
 const lineup=()=>S.board||S.divs.size>0;
 function seasonKey(s){const y=+(String(s).match(/(20\d\d)/)||[0,0])[1];const t=/spring|sp/i.test(s)?1:/summer|su/i.test(s)?2:/fall|fa/i.test(s)?3:0;return y*10+t}
-function nextSeason(s){const y=+(String(s).match(/(20\d\d)/)||[0,new Date().getFullYear()])[1];return /fall/i.test(s)?'Spring '+(y+1):/spring/i.test(s)?'Fall '+y:''}
 function seasons(){
-  const ss=[...new Set([...S.projects.values()].map(p=>p.season).filter(Boolean))].sort((a,b)=>seasonKey(b)-seasonKey(a));
-  if(!S.season&&ss.length)S.season=ss[0];
+  const ss=[...new Set([...[...S.projects.values()].map(p=>p.season).filter(Boolean),CUR])].sort((a,b)=>seasonKey(b)-seasonKey(a));
+  if(!S.season)S.season=[...S.projects.values()].some(p=>p.season===CUR)?CUR:(ss.find(x=>x!==CUR)||CUR);
   $('#season').innerHTML=ss.map(s=>`<option ${s===S.season?'selected':''}>${esc(s)}</option>`).join('')+'<option value="">All seasons</option>';
 }
 function steps(p,n){
@@ -375,7 +376,7 @@ async function pasteAdd(){
 const norm=x=>String(x||'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,' ').trim();
 function plDialog(){
   const d=$('#plpaste');
-  d.innerHTML=`<h2>Paste project leaders</h2><p class="mute">Copy the rows from your Qualtrics export or a spreadsheet, with the header row. Column headings can be anything: you'll confirm what each column is before anything is saved. Leaders are added to projects in ${esc(S.season||'this season')}${S.board?'':', in your division only'}.</p>
+  d.innerHTML=`<h2>Paste project leaders</h2><p class="mute">Copy the rows from your Qualtrics export or a spreadsheet, with the header row. Column headings can be anything: you'll confirm what each column is before anything is saved. Leaders are added to projects in ${esc(CUR)}${S.board?'':', in your division only'}.</p>
   <textarea id="plarea" rows="8" placeholder="Project	First name	Last name	Email	900 number	Cell"></textarea>
   <div id="plmap"></div><div id="plprev" role="status" style="margin-top:8px"></div>
   <div class="bar" style="margin-top:12px"><button class="btn" id="pladd" type="button" disabled>Add leaders</button><button class="btn ghost" id="plclose" type="button">Close</button></div>`;
@@ -398,7 +399,7 @@ function plPreview(){
   if(!plHdr.length||!plRaw.length){box.innerHTML='';prev.textContent=plHdr.length?'Add at least one row under the header.':'';$('#pladd').disabled=true;return}
   box.innerHTML=`<p class="mute" style="margin:8px 0 4px">Check what each column is. I guessed from the headings; fix any that are wrong.</p><div class="scroll"><table><thead><tr>${plHdr.map(h=>`<th>${esc(h||'(no heading)')}</th>`).join('')}</tr></thead><tbody><tr>${plHdr.map((h,i)=>`<td><select data-plcol="${i}" aria-label="Column ${esc(h)}">${PLF.map(([k,l])=>`<option value="${k}" ${plMap[i]===k?'selected':''}>${l}</option>`).join('')}</select></td>`).join('')}</tr><tr>${plHdr.map((h,i)=>`<td class="mute">${esc(plRaw[0][i]||'')}</td>`).join('')}</tr></tbody></table></div>`;
   const col=k=>plMap.indexOf(k),pc=col('project');
-  const projs=[...S.projects.values()].filter(p=>p.season===S.season&&mgr(p)).sort((a,b)=>a.name.localeCompare(b.name));
+  const projs=[...S.projects.values()].filter(p=>p.season===CUR&&mgr(p)).sort((a,b)=>a.name.localeCompare(b.name));
   const find=name=>{const n=norm(name);if(!n)return null;return projs.find(p=>norm(p.name)===n)||projs.find(p=>norm(p.name).startsWith(n)||n.startsWith(norm(p.name)))||null};
   if(pc<0){prev.innerHTML='Pick which column is the project.';$('#pladd').disabled=true;return}
   plRows=[];const miss=[];let dup=0;
@@ -413,7 +414,7 @@ function plPreview(){
     plRows.push({p,x})});
   const per=new Set(plRows.map(r=>r.p.id)).size;
   prev.innerHTML=`<b>${plRows.length} leader${plRows.length===1?'':'s'} ready for ${per} project${per===1?'':'s'}.</b>`+(dup?` ${dup} already on their project, skipped.`:'')+
-   (miss.length?`<p style="margin:10px 0 4px"><b>${miss.length} couldn't be matched to a project in ${esc(S.season)}.</b> Pick the right project for each, or leave it to skip:</p>`+miss.map(m=>`<div class="fixrow"><span>${esc((m.x.first+' '+m.x.last).trim()||m.x.email)} <span class="mute">"${esc(m.pname||'blank')}"</span></span><select data-plfix="${m.i}"><option value="">Skip</option>${projs.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.division)})</option>`).join('')}</select></div>`).join(''):'')+
+   (miss.length?`<p style="margin:10px 0 4px"><b>${miss.length} couldn't be matched to a project in ${esc(CUR)}.</b> Pick the right project for each, or leave it to skip:</p>`+miss.map(m=>`<div class="fixrow"><span>${esc((m.x.first+' '+m.x.last).trim()||m.x.email)} <span class="mute">"${esc(m.pname||'blank')}"</span></span><select data-plfix="${m.i}"><option value="">Skip</option>${projs.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.division)})</option>`).join('')}</select></div>`).join(''):'')+
    (plRows.length?`<details style="margin-top:8px"><summary>Preview</summary><ul>${plRows.map(r=>`<li>${esc(r.p.name)}: ${esc((r.x.first+' '+r.x.last).trim())} ${r.x.email?'· '+esc(r.x.email):'<span class="tag t-flag">no email, can\'t sign in</span>'}</li>`).join('')}</ul></details>`:'');
   $('#pladd').disabled=!plRows.length;
 }
@@ -454,20 +455,21 @@ async function joinView(j){
 }
 // ---- new season ----
 function seasonDialog(){
-  const from=S.season||$('#season').options[0]?.value||'';
+  const from=prevSeason(),d=$('#newseason');
+  const done=new Map([...S.projects.values()].filter(p=>p.season===CUR&&p.carriedFrom).map(p=>[p.carriedFrom,p]));
   const L=[...S.projects.values()].filter(p=>p.season===from&&mgr(p)).sort((a,b)=>(a.division+a.name).localeCompare(b.division+b.name));
-  const d=$('#newseason');
-  d.innerHTML=`<h2>Start a new season</h2>
-  <p class="mute">Tick the projects that are coming back from ${esc(from)}. Each one is copied with its company details, address, bio and planned team size. Teams, travel dates, the checklist and confirmations start empty. ${esc(from)} stays as it is; switch back to it any time from the season menu.</p>
-  <label>New season name<input id="ns-name" value="${esc(nextSeason(from))}" placeholder="Spring 2027"></label>
+  const left=L.filter(p=>!done.has(p.id)).length;
+  d.innerHTML=from?`<h2>Carry projects into ${esc(CUR)}</h2>
+  <p class="mute">Tick the projects from ${esc(from)} that are coming back. Each one is copied into ${esc(CUR)} with its company details, address, bio and planned team size; teams, travel dates, the checklist and confirmations start empty. Projects already carried over are marked and can't be copied twice, so co-directors can safely add ones that were missed. ${esc(from)} stays as it is.</p>
   <div class="bar" style="margin:12px 0"><button class="btn ghost" type="button" id="ns-all">Tick all</button><button class="btn ghost" type="button" id="ns-none">Untick all</button><span class="mute" id="ns-count"></span></div>
-  <div class="nslist">${DIVS.filter(dv=>L.some(p=>p.division===dv)).map(dv=>`<fieldset><legend>${esc(dv)}</legend>${L.filter(p=>p.division===dv).map(p=>`<label class="check"><input type="checkbox" data-ns="${esc(p.id)}" checked>${esc(p.name)}</label>`).join('')}</fieldset>`).join('')}</div>
-  <div class="bar" style="margin-top:16px"><button class="btn" type="button" id="ns-go">Create season</button><button class="btn ghost" type="button" id="ns-close">Cancel</button></div><p id="ns-msg" class="mute" role="status"></p>`;
-  nsCount();d.showModal();
+  <div class="nslist">${DIVS.filter(dv=>L.some(p=>p.division===dv)).map(dv=>`<fieldset><legend>${esc(dv)}</legend>${L.filter(p=>p.division===dv).map(p=>done.has(p.id)?`<label class="check mute"><input type="checkbox" checked disabled>${esc(p.name)} <span class="t-ok">already in ${esc(CUR)}</span></label>`:`<label class="check"><input type="checkbox" data-ns="${esc(p.id)}">${esc(p.name)}</label>`).join('')}</fieldset>`).join('')||'<p class="mute">No projects to carry over.</p>'}</div>
+  <div class="bar" style="margin-top:16px"><button class="btn" type="button" id="ns-go" ${left?'':'disabled'}>Add to ${esc(CUR)}</button><button class="btn ghost" type="button" id="ns-close">Cancel</button></div><p id="ns-msg" class="mute" role="status"></p>`
+  :`<h2>No earlier season</h2><p class="mute">There's no season before ${esc(CUR)} to carry projects from. Use New project instead.</p><button class="btn ghost" type="button" id="ns-close">Close</button>`;
+  if(from)nsCount();d.showModal();
 }
 function nsCount(){const n=document.querySelectorAll('[data-ns]:checked').length;$('#ns-count').textContent=`${n} project${n===1?'':'s'} ticked`}
 async function createSeason(){
-  const name=$('#ns-name').value.trim();if(!name){$('#ns-msg').textContent='Give the new season a name, like Spring 2027.';return}
+  const name=CUR;
   const done=new Set([...S.projects.values()].filter(p=>p.season===name&&p.carriedFrom).map(p=>p.carriedFrom));
   const picked=[...document.querySelectorAll('[data-ns]:checked')].map(x=>x.dataset.ns),ids=picked.filter(id=>!done.has(id));
   if(!ids.length){$('#ns-msg').textContent=picked.length?`All of those are already in ${name}.`:'Tick at least one project.';return}
@@ -479,7 +481,7 @@ async function createSeason(){
   $('#ns-go').disabled=true;$('#ns-msg').textContent='Creating…';
   for(let i=0;i<rows.length;i+=200){const {error}=await sb.from('projects').insert(rows.slice(i,i+200));if(error){$('#ns-msg').textContent='Stopped: '+error.message+'. Projects already created are kept.';$('#ns-go').disabled=false;return}}
   for(const r of rows)S.projects.set(r.id,r.data);
-  S.season=name;seasons();$('#newseason').close();S.view='projects';S.filter='all';render();toast(`${rows.length} projects added to ${name}${picked.length>ids.length?` (${picked.length-ids.length} were already there)`:''}`);
+  S.season=CUR;seasons();$('#newseason').close();S.view='projects';S.filter='all';render();toast(`${rows.length} projects added to ${name}${picked.length>ids.length?` (${picked.length-ids.length} were already there)`:''}`);
 }
 // ---------- writes ----------
 function setPath(path,v){const o={};let c=o;const ks=path.split('.');ks.slice(0,-1).forEach(k=>c=c[k]={});c[ks.at(-1)]=v;return o}
@@ -489,7 +491,7 @@ async function save(ref,data){
 }
 function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 async function addMember(pos){const id=uid('m');try{await S.db.doc('members/'+id).set({id,projectId:S.open,first:'',last:'',nd900:'',email:'',cell:'',dob:'',position:pos,notes:''});setTimeout(()=>document.querySelector(`[data-m="${id}"] input`)?.focus(),50)}catch(e){toast('Could not add: '+(e?.message||e?.code))}}
-async function newProject(){const id=uid('p');const p={id,season:S.season||'',division:(S.board?(S.div||DIVS[0]):(S.divs.has(S.div)?S.div:[...S.divs][0])),name:'New project',contacts:'',contactEmails:'',commentary:'',meetingTime:'',bio:'',teamSize:10,rooms:[],travel:{date:'',dateEnd:'',dateText:'',city:'',address:'',chicagoBus:false,overnight:false,transport:'',hotel:'',sao:'',comments:'',virtual:false},status:{monicaLinkSent:false,monicaStatus:'',ndCentral:'',ndCentralLink:'',generalDues:false,travelDues:false}};try{await S.db.doc('projects/'+id).set(p);S.projects.set(id,p);openPanel(id)}catch(e){toast('Could not create: '+(e?.message||e?.code))}}
+async function newProject(){const id=uid('p');const p={id,season:CUR,division:(S.board?(S.div||DIVS[0]):(S.divs.has(S.div)?S.div:[...S.divs][0])),name:'New project',contacts:'',contactEmails:'',commentary:'',meetingTime:'',bio:'',teamSize:10,rooms:[],travel:{date:'',dateEnd:'',dateText:'',city:'',address:'',chicagoBus:false,overnight:false,transport:'',hotel:'',sao:'',comments:'',virtual:false},status:{monicaLinkSent:false,monicaStatus:'',ndCentral:'',ndCentralLink:'',generalDues:false,travelDues:false}};try{await S.db.doc('projects/'+id).set(p);S.projects.set(id,p);openPanel(id)}catch(e){toast('Could not create: '+(e?.message||e?.code))}}
 let armed=null;
 function confirmOrGo(btn,fn){const p=S.projects.get(S.open);if(p?.joinCode)confirmBtn(btn,fn);else fn()}
 function confirmBtn(btn,fn){if(armed===btn){armed=null;fn()}else{armed=btn;btn.textContent='Tap again to confirm';btn.classList.add('danger');setTimeout(()=>{if(armed===btn){armed=null;render()}},4000)}}
@@ -553,7 +555,7 @@ document.addEventListener('click',e=>{
   else if(t.id==='ns-go')createSeason();
   else if(t.id==='pastebtn'){const b=$('#pastebox');b.hidden=!b.hidden;if(!b.hidden)$('#pastearea').focus()}
   else if(t.id==='pasteadd')pasteAdd();
-  else if(t.id==='newb'){const id=uid('b');S.db.doc('bus/'+id).set({id,date:'',location:'Chicago',team:'Various',chaperones:[],notes:'',season:S.season||''})}
+  else if(t.id==='newb'){const id=uid('b');S.db.doc('bus/'+id).set({id,date:'',location:'Chicago',team:'Various',chaperones:[],notes:'',season:CUR})}
   else if(t.id==='addc'){const n=$('#cn').value.trim();if(!n)return;const id=uid('c');S.db.doc('chaperones/'+id).set({id,name:n,nd900:$('#c9').value.trim()})}
   else if(t.id==='csvp'){const L=filtered();copy(csv([['Division','Project','Date','City','Address','Chicago bus','Overnight','Hotel','Team entered','Team planned','Flags'],...L.map(p=>{const n=sz(p);return [p.division,p.name,p.travel?.date,p.travel?.city,p.travel?.address,p.travel?.chicagoBus?'Y':'N',p.travel?.overnight?'Y':'N',p.travel?.hotel,n.entered,n.planned,flags(p).join('; ')]})]),L.length)}
   else if(t.id==='csvm'){const L=[...S.members.values()];copy(csv([['Division','Project','Last','First','900 number','Email','Cell','Date of birth','Role'],...L.map(m=>{const p=S.projects.get(m.projectId)||{};return [p.division,p.name,m.last,m.first,m.nd900,m.email,m.cell,m.dob,m.position]})]),L.length)}

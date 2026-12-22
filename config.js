@@ -3,5 +3,6 @@
 window.SIBC_CONFIG = {
   supabaseUrl: "https://kumylpgadghnrigudtba.supabase.co",
   supabaseAnonKey: "sb_publishable_dFGnaLOKxYN9Wxa8e9urwA_zj7jR8xZ",
-  emailDomain: "nd.edu"  // Google sign-in suggests accounts on this domain
+  emailDomain: "nd.edu", // Google sign-in suggests accounts on this domain
+  currentSeason: "Spring 2027" // the season new projects go into; change once a semester (e.g. "Fall 2027")
 };

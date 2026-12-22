@@ -1,0 +1,66 @@
+# SIBC roster
+
+A small website that replaces the SIBC master roster spreadsheet. Board members and project
+leaders sign in with their Notre Dame Google account (or a one-time email link) and work from
+one shared, live copy of every project, team, travel day and bus.
+
+It costs nothing to run: the page is hosted free on GitHub Pages and the data lives in a free
+Supabase database. Neither needs a credit card.
+
+## Who can see what
+
+| Person | Sees | Can change |
+|---|---|---|
+| Board member (listed in the `board` table) | Everything | Everything, plus undo anyone's change |
+| Project leader (listed as "Project Leader" on a team, with their ND email) | Only their own project, its team, and bus days | Their project's details and team; presses **Confirm** when it's right |
+| Anyone else | Nothing | Nothing |
+
+Every change is recorded with who made it and when. Board members see it under
+**Recent changes** on each project and can undo it.
+
+## One-time setup (about 30 minutes)
+
+### 1. Database (Supabase)
+1. Sign up at supabase.com with GitHub (free plan, no card).
+2. **New project**. Name it `sibc-roster`, pick a strong database password (save it), region US East.
+3. **SQL Editor > New query**: paste all of `schema.sql`, press **Run**.
+4. Same place, new query: paste `seed.sql` (kept separately, not in this repo), press **Run**. This loads the roster.
+5. **Table Editor > board > Insert row**: add each board member's email, lowercase (start with yours).
+6. **Project Settings > API**: copy the **Project URL** and the **anon public** key into `config.js`.
+
+### 2. Google sign-in (no passwords)
+1. Go to console.cloud.google.com with your ND account, create a project `SIBC roster`.
+2. **APIs & Services > OAuth consent screen**: choose **Internal** if offered (ND accounts only),
+   otherwise External; app name `SIBC roster`; add your email.
+3. **Credentials > Create credentials > OAuth client ID > Web application**.
+   Under **Authorized redirect URIs** add `https://<your-project>.supabase.co/auth/v1/callback`
+   (Supabase shows this exact URL in the next step).
+4. In Supabase: **Authentication > Sign In / Providers > Google**: turn on, paste the client ID and secret.
+5. In Supabase: **Authentication > URL Configuration**: set **Site URL** to your GitHub Pages address
+   (step 3 below) and add the same address under **Redirect URLs**.
+
+If Notre Dame blocks outside apps from Google sign-in, people can use **Email me a sign-in link**
+instead. Supabase's built-in email sender only sends a few emails an hour, which is fine for
+occasional sign-ins. For a big first day, connect a free email sender (for example Resend's free
+plan) under **Authentication > Emails > SMTP Settings**.
+
+### 3. Website (GitHub Pages)
+1. Put these files in a GitHub repository (ideally one owned by a club GitHub organization so it
+   passes to next year's board).
+2. **Settings > Pages**: deploy from the `main` branch, root folder. The site appears at
+   `https://<owner>.github.io/<repo>/`.
+3. **Settings > Secrets and variables > Actions**: add `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
+   The **Keep database awake** workflow then stops the free database from pausing over breaks.
+
+The anon key in `config.js` is meant to be public. The access rules in `schema.sql` are what
+protect the data, so never put the Supabase **service_role** key in this repository.
+
+## Everyday use
+- **Add a board member:** Table Editor > `board` > insert their lowercase email.
+- **Give a project leader access:** add them to their project's team as **Project Leader** with
+  their ND email. They can sign in right away and see only that project.
+- **New season:** change the season on each new project, or ask for a "start new season" button.
+
+## Handing it over
+Add next year's leaders as members of the Supabase organization and the GitHub repository (or
+organization), and add them to the `board` table. Nothing else is tied to one person.

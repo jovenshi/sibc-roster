@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIBC roster</title>
+<meta name="description" content="A shared roster app for a student club that sends teams of students on company projects. Board members track each project's company, project leaders, travel team, travel date, city, bus and checklist in one place, with a travel dashboard grouped by date and automatic flags for missing items.">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1433;--bg2:#121d45;--bg3:#1a2757;--line:#2a3a75;--ink:#eef1fb;--mute:#a7b0d4;--teal:#4fc1c6;--blue:#3b4fd8;--yel:#f7e463;--red:#e8452c;--ok:#4fc1c6}
+:root[data-theme=light]{color-scheme:light;--bg:#f4f6fc;--bg2:#ffffff;--bg3:#e6eaf7;--line:#cdd4ec;--ink:#0b1433;--mute:#4a557f;--teal:#16858a;--blue:#3b4fd8;--yel:#8a6d00;--red:#c4321b;--ok:#16858a}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#f4f6fc;--bg2:#ffffff;--bg3:#e6eaf7;--line:#cdd4ec;--ink:#0b1433;--mute:#4a557f;--teal:#16858a;--yel:#8a6d00;--red:#c4321b;--ok:#16858a}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,4vw,40px);font-weight:800}
+h2{font-size:clamp(22px,3vw,30px);font-weight:800}
+h3{font-size:18px;font-weight:600}
+a{color:var(--teal)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,28px)}
+body.out nav,body.out #season{display:none}
+header{background:#0b1433;color:#eef1fb;border-bottom:1px solid #2a3a75;position:sticky;top:0;z-index:5}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-block:12px}
+header .brand{font:800 22px "Red Hat Display",sans-serif;margin-inline-end:auto}
+header .brand span{color:#4fc1c6}
+nav{display:flex;gap:4px;overflow-x:auto;max-width:100%}
+nav button{flex:none}
+#season{width:auto;background:#1a2757;color:#fff;border-color:#2a3a75}
+@media(max-width:700px){header{position:static}}
+nav button{background:none;border:0;color:#a7b0d4;font:600 15px "Red Hat Text",sans-serif;padding:10px 12px;border-radius:8px;min-height:44px;cursor:pointer;white-space:nowrap}
+nav button[aria-current=page]{background:#1a2757;color:#fff}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+.btn{background:var(--teal);color:#0b1433;border:0;border-radius:8px;padding:10px 16px;min-height:44px;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:var(--red);color:#fff}
+.btn:focus-visible,nav button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.chip:focus-visible,tr[tabindex]:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+input,select,textarea{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;width:100%}
+textarea{min-height:80px;resize:vertical}
+label{display:block;font-size:13px;color:var(--mute);font-weight:500}
+label>input,label>select,label>textarea{margin-top:4px;color:var(--ink);font-weight:400}
+.check{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink);min-height:44px}
+.check input{width:22px;min-height:22px;height:22px;accent-color:var(--teal)}
+main{padding-block:24px 64px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:16px}
+.bar>label{flex:1 1 180px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chip{border:1px solid var(--line);background:var(--bg2);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:14px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--teal);color:#0b1433;border-color:var(--teal)}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:16px 0 28px}
+.kpi{background:var(--bg2);padding:14px 16px}
+.kpi b{display:block;font:800 clamp(28px,4vw,38px)/1 "Red Hat Display",sans-serif}
+.kpi span{font-size:14px;color:var(--mute)}
+.kpi.warn b{color:var(--red)}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi.warn{grid-column:1/-1}}
+.chip[aria-pressed=true] .mute{color:inherit;opacity:.75}
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.lede{color:var(--mute);max-width:70ch;margin:8px 0 0}
+.timeline{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:28px}
+.tl{flex:1 0 74px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;cursor:pointer;color:var(--ink)}
+.tl small{display:block;color:var(--mute);font-size:13px}
+.tl b{font:800 22px "Red Hat Display",sans-serif}
+.tl .stack{display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:6px;background:var(--bg3)}
+.day{border:1px solid var(--line);border-radius:14px;background:var(--bg2);margin-bottom:18px;overflow:hidden;scroll-margin-top:90px}
+.day>.hd{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;padding:16px 18px;border-bottom:1px solid var(--line);background:var(--bg3)}
+.day>.hd .sub{color:var(--mute);font-size:14px}
+.busline{padding:12px 18px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+.meter{height:12px;background:var(--bg3);border-radius:6px;overflow:hidden;display:flex}
+.meter i{display:block;height:100%}
+.chaps{display:flex;flex-wrap:wrap;gap:6px;font-size:14px}
+.chaps span{background:var(--bg3);border-radius:6px;padding:2px 8px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:500;position:sticky;top:0;background:var(--bg2)}
+tbody tr[tabindex]{cursor:pointer}
+tbody tr[tabindex]:hover{background:var(--bg3)}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;margin:1px 4px 1px 0;white-space:nowrap}
+.t-bus{background:var(--teal);color:#0b1433}.t-night{background:var(--yel);color:#0b1433}.t-virt{background:var(--blue);color:#fff}.t-flag{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}.t-ok{color:var(--ok);font-weight:700}
+.mute{color:var(--mute)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+.note{background:var(--bg3);border-radius:10px;padding:12px 14px;font-size:14px;margin-bottom:16px}
+.note.err{background:color-mix(in srgb,var(--red) 20%,var(--bg2))}
+#panel{position:fixed;inset:0;display:none;z-index:10}
+#panel.open{display:block}
+#panel .scrim{position:absolute;inset:0;background:rgb(5 9 25/.6)}
+#panel .sheet{position:absolute;top:0;right:0;bottom:0;width:min(760px,100%);background:var(--bg);border-left:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain}
+.sheet .top{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;gap:12px;align-items:center;z-index:2}
+.sheet .top h2{margin-inline-end:auto}
+.sheet section{padding:18px 20px;border-bottom:1px solid var(--line)}
+.sheet section h3{margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.grid .full{grid-column:1/-1}
+.confirm{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:12px 0 4px}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.hrow:last-child{border:0}
+.flags{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.mrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:var(--bg2)}
+.mrow .acts{display:flex;gap:8px;align-items:end}
+#auth{display:flex;gap:8px;align-items:center}#auth .who{font-size:14px;color:#a7b0d4;max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn.hd.ghost{color:#eef1fb;border-color:#2a3a75}
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:24px;width:min(420px,92vw)}dialog::backdrop{background:rgb(5 9 25/.6)}dialog h2{margin-bottom:8px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.show{opacity:1}
+pre,.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand">SIBC <span>roster</span></div>
+  <nav id="nav">
+    <button data-v="travel">Travel</button>
+    <button data-v="projects">Projects</button>
+    <button data-v="people">Team members</button>
+    <button data-v="buses">Buses and chaperones</button>
+  </nav>
+  <select id="season" aria-label="Season"></select>
+  <div id="auth"></div>
+</div></header>
+<main class="wrap">
+  <div id="status" class="note">Loading the roster…</div>
+  <div id="view"></div>
+</main>
+<div id="panel" aria-hidden="true"><div class="scrim" data-close></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ptitle" id="sheet"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<dialog id="login" aria-labelledby="ltitle"><h2 id="ltitle">Sign in</h2>
+ <p class="mute">Use your Notre Dame email. Board members see every project; project leaders see their own.</p>
+ <button class="btn" id="google" style="width:100%">Continue with Google</button>
+ <p class="mute" style="text-align:center;margin:12px 0">or get a link by email</p>
+ <form id="magic"><label>Email<input id="lemail" type="email" autocomplete="email" required></label><button class="btn ghost" style="width:100%;margin-top:10px">Email me a sign-in link</button></form>
+ <p id="lmsg" class="mute" role="status"></p>
+ <button class="btn ghost" id="closelogin" type="button">Close</button></dialog>
+<script>
+{
+const $=s=>document.querySelector(s);
+let sb=null;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S={projects:new Map(),members:new Map(),bus:new Map(),chaps:new Map(),loaded:{},view:'travel',season:'',filter:'all',div:'',q:'',pq:'',open:null,canWrite:false,board:false,mine:new Set(),db:null,user:null};
+const DIVS=['Accounting','Consulting','Finance','Impact Consulting','International','Marketing','Real Estate','Student-Athlete','Tech'];
+const MONICA=['','Link not shared','Pending','Completed'];
+const NDC=['','Submitted','Approved'];
+const BUS_SEATS=56;
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200)}
+function fmtDate(iso,long){if(!iso)return '';const [y,m,d]=iso.split('-').map(Number);const dt=new Date(y,m-1,d);return dt.toLocaleDateString(undefined,long?{weekday:'long',month:'long',day:'numeric'}:{weekday:'short',month:'short',day:'numeric'})}
+function proj(){return [...S.projects.values()].filter(p=>!S.season||p.season===S.season)}
+function teamOf(id){return [...S.members.values()].filter(m=>m.projectId===id)}
+function sz(p){const t=teamOf(p.id);return {entered:t.length,planned:Math.max(+p.teamSize||0,t.length),pls:t.filter(m=>m.position==='Project Leader').length}}
+function flags(p){
+  const f=[],t=p.travel||{},s=p.status||{},n=sz(p);
+  if(!n.pls)f.push('No project leader');
+  if(n.entered<n.planned||!n.entered)f.push('Team not entered');
+  if(s.monicaStatus!=='Completed')f.push('Monica meeting');
+  if(s.ndCentral!=='Approved')f.push('ND Central');
+  if(!s.generalDues||!s.travelDues)f.push('Dues');
+  if(!t.date&&!t.virtual)f.push('No date');
+  if(t.overnight&&!t.hotel)f.push('No hotel');
+  if(!p.confirmed?.at)f.push('Not confirmed');
+  return f;
+}
+function tags(p){const t=p.travel||{};return (t.chicagoBus?'<span class="tag t-bus">Chicago bus</span>':'')+(t.overnight?'<span class="tag t-night">Overnight</span>':'')+(t.virtual?'<span class="tag t-virt">Virtual</span>':'')}
+const FILTERS={all:['All',()=>true],bus:['Chicago bus',p=>p.travel?.chicagoBus],nonchi:['Not on the bus',p=>!p.travel?.chicagoBus&&!p.travel?.virtual],night:['Overnight',p=>p.travel?.overnight],virt:['Virtual',p=>p.travel?.virtual],attn:['Needs attention',p=>flags(p).length>0],unconf:['Not confirmed by leaders',p=>!p.confirmed?.at],nolead:['No project leader',p=>!sz(p).pls],dues:['Dues unpaid',p=>!p.status?.generalDues||!p.status?.travelDues],monica:['Monica meeting not done',p=>p.status?.monicaStatus!=='Completed'],ndc:['ND Central not approved',p=>p.status?.ndCentral!=='Approved']};
+function filtered(){
+  const q=S.q.trim().toLowerCase();
+  return proj().filter(FILTERS[S.filter][1]).filter(p=>!S.div||p.division===S.div)
+    .filter(p=>!q||[p.name,p.division,p.travel?.city,p.commentary].join(' ').toLowerCase().includes(q))
+    .sort((a,b)=>(a.division+a.name).localeCompare(b.division+b.name));
+}
+// ---------- views ----------
+function vTravel(){
+  const ps=proj();
+  const byDate=new Map();
+  for(const p of ps){const k=p.travel?.virtual?'~virtual':(p.travel?.date||'~none');if(!byDate.has(k))byDate.set(k,[]);byDate.get(k).push(p)}
+  const keys=[...byDate.keys()].sort();
+  const planned=ps.reduce((a,p)=>a+sz(p).planned,0),entered=ps.reduce((a,p)=>a+sz(p).entered,0);
+  const attn=ps.filter(p=>flags(p).length).length;
+  const busDays=new Set(ps.filter(p=>p.travel?.chicagoBus&&p.travel?.date).map(p=>p.travel.date));
+  const dated=keys.filter(k=>!k.startsWith('~'));
+  const maxN=Math.max(1,...dated.map(k=>byDate.get(k).reduce((a,p)=>a+sz(p).planned,0)));
+  return `<div class="hero"><h1>${ps.length} projects across ${dated.length} travel days</h1>
+  <p class="lede">Every trip, grouped by date. Bus counts and flags update as soon as anyone edits a project.</p></div>
+  <div class="kpis">
+   <div class="kpi"><b class="num">${ps.length}</b><span>projects</span></div>
+   <div class="kpi"><b class="num">${planned}</b><span>travelers planned</span></div>
+   <div class="kpi"><b class="num">${entered}</b><span>travelers entered</span></div>
+   <div class="kpi"><b class="num">${busDays.size}</b><span>Chicago bus days</span></div>
+   <div class="kpi warn"><b class="num">${attn}</b><span>projects need attention</span></div>
+  </div>
+  <div class="timeline" aria-label="Travel days">${dated.map(k=>{const L=byDate.get(k),n=L.reduce((a,p)=>a+sz(p).planned,0),bus=L.filter(p=>p.travel.chicagoBus).reduce((a,p)=>a+sz(p).planned,0);
+    return `<button class="tl" data-jump="${esc(k)}"><small>${esc(fmtDate(k).split(',')[0])}</small><b>${esc(fmtDate(k).split(' ').slice(-1)[0])}</b><small>${esc(fmtDate(k).split(' ')[1]||'')}</small><small>${L.length} team${L.length===1?'':'s'}</small><span class="stack" title="${n} travelers"><i style="width:${bus/maxN*100}%;background:var(--teal)"></i><i style="width:${(n-bus)/maxN*100}%;background:var(--yel)"></i></span></button>`}).join('')}</div>
+  ${keys.map(k=>dayBlock(k,byDate.get(k))).join('')}`;
+}
+function dayBlock(k,L){
+  const title=k==='~none'?'No travel date yet':k==='~virtual'?'Virtual':fmtDate(k,true);
+  L.sort((a,b)=>(b.travel.chicagoBus-a.travel.chicagoBus)||(a.travel.city||'').localeCompare(b.travel.city||'')||a.name.localeCompare(b.name));
+  const busL=L.filter(p=>p.travel?.chicagoBus),busN=busL.reduce((a,p)=>a+sz(p).planned,0),busE=busL.reduce((a,p)=>a+sz(p).entered,0);
+  const need=Math.ceil(busN/BUS_SEATS);
+  const chap=[...S.bus.values()].filter(b=>b.date===k&&(!S.season||!b.season||b.season===S.season));
+  const people=L.reduce((a,p)=>a+sz(p).planned,0);
+  return `<div class="day" id="d-${esc(k.replace('~',''))}"><div class="hd"><h2>${esc(title)}</h2><span class="sub">${L.length} team${L.length===1?'':'s'} · ${people} travelers</span></div>
+  ${busL.length?`<div class="busline"><div><b>Chicago bus:</b> ${busL.length} teams, ${busN} people planned (${busE} entered). Needs ${need} bus${need===1?'':'es'} at ${BUS_SEATS} seats.</div>
+   <div class="meter" title="${busN} of ${need*BUS_SEATS} seats"><i style="width:${busN/(need*BUS_SEATS||1)*100}%;background:var(--teal)"></i></div></div>`:''}
+  ${chap.length?`<div class="busline"><div class="chaps"><b style="margin-inline-end:6px">Chaperones:</b>${chap.map(b=>`<span>${esc(b.location)}${b.team&&b.team!=='Various'?' ('+esc(b.team)+')':''}: ${esc((b.chaperones||[]).join(', ')||'none yet')}</span>`).join('')}</div></div>`:''}
+  <table class="stack"><thead><tr><th>Project</th><th>Division</th><th>Where</th><th>Team</th><th>Flags</th></tr></thead><tbody>
+  ${L.map(row).join('')}</tbody></table></div>`;
+}
+function row(p){const n=sz(p),f=flags(p);return `<tr tabindex="0" data-open="${esc(p.id)}"><td><b>${esc(p.name)}</b><br>${tags(p)}</td><td>${esc(p.division)}</td><td>${esc(p.travel?.city||'')}</td><td class="num">${n.entered} / ${n.planned}</td><td>${f.length?f.map(x=>`<span class="tag t-flag">${esc(x)}</span>`).join(''):'<span class="t-ok">All set</span>'}</td></tr>`}
+function vProjects(){
+  const L=filtered();
+  return `<div class="bar"><h1 style="flex:1 1 100%">Projects</h1>
+   <label>Search<input id="q" type="search" value="${esc(S.q)}" placeholder="Company, city, note"></label>
+   <label>Division<select id="div"><option value="">All divisions</option>${DIVS.map(d=>`<option ${d===S.div?'selected':''}>${esc(d)}</option>`).join('')}</select></label>
+   ${S.board?'<button class="btn" id="newp">New project</button>':''}<button class="btn ghost" id="csvp">Copy as CSV</button></div>
+  <div class="chips" role="group" aria-label="Saved views">${Object.entries(FILTERS).map(([k,[l,fn]])=>`<button class="chip" data-f="${k}" aria-pressed="${S.filter===k}">${esc(l)} <span class="mute">${proj().filter(fn).length}</span></button>`).join('')}</div>
+  <div class="card">${L.length?`<table class="stack"><thead><tr><th>Project</th><th>Division</th><th>Date</th><th>Where</th><th>Team</th><th>Flags</th></tr></thead><tbody>${L.map(p=>{const n=sz(p),f=flags(p);return `<tr tabindex="0" data-open="${esc(p.id)}"><td><b>${esc(p.name)}</b><br>${tags(p)}</td><td>${esc(p.division)}</td><td class="num">${esc(p.travel?.virtual?'Virtual':fmtDate(p.travel?.date)||'—')}</td><td>${esc(p.travel?.city||'')}</td><td class="num">${n.entered} / ${n.planned}</td><td>${f.length?f.map(x=>`<span class="tag t-flag">${esc(x)}</span>`).join(''):'<span class="t-ok">All set</span>'}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">No projects match.</div>'}</div>`;
+}
+function vPeople(){
+  const q=S.pq.trim().toLowerCase(),ids=new Set(proj().map(p=>p.id));
+  const L=[...S.members.values()].filter(m=>ids.has(m.projectId)).filter(m=>!q||[m.first,m.last,m.email,m.nd900,S.projects.get(m.projectId)?.name].join(' ').toLowerCase().includes(q)).sort((a,b)=>(a.last+a.first).localeCompare(b.last+b.first));
+  return `<div class="bar"><h1 style="flex:1 1 100%">Team members</h1><label>Search<input id="pq" type="search" value="${esc(S.pq)}" placeholder="Name, email, 900 number, project"></label><button class="btn ghost" id="csvm">Copy as CSV</button></div>
+  <p class="mute" style="margin-top:0">${S.canWrite?"Add people from a project's page.":'Sign in as a board member to see team members.'}</p>
+  <div class="card">${L.length?`<table class="stack"><thead><tr><th>Name</th><th>Role</th><th>Project</th><th>900 number</th><th>Email</th><th>Cell</th></tr></thead><tbody>${L.map(m=>{const p=S.projects.get(m.projectId);return `<tr tabindex="0" data-open="${esc(m.projectId)}"><td><b>${esc(m.first)} ${esc(m.last)}</b></td><td>${esc(m.position)}</td><td>${esc(p?.name||'')} <span class="mute">${esc(p?.division||'')}</span></td><td class="num">${esc(m.nd900)}</td><td>${esc(m.email)}</td><td class="num">${esc(m.cell)}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">No team members entered yet. Open a project and add its leaders and travel team.</div>'}</div>`;
+}
+function vBuses(){
+  const L=[...S.bus.values()].filter(b=>!S.season||!b.season||b.season===S.season).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  const C=[...S.chaps.values()].sort((a,b)=>a.name.localeCompare(b.name));
+  const dis=S.board?'':'disabled';
+  return `<div class="bar"><h1 style="flex:1 1 100%">Buses and chaperones</h1>${S.board?'<button class="btn" id="newb">Add bus day</button>':''}</div>
+  ${L.map(b=>`<div class="mrow" data-b="${esc(b.id)}">
+    <label>Date<input type="date" data-bf="date" value="${esc(b.date)}" ${dis}></label>
+    <label>Location<input data-bf="location" value="${esc(b.location)}" ${dis}></label>
+    <label>Team<input data-bf="team" value="${esc(b.team)}" ${dis}></label>
+    <label style="grid-column:span 2">Chaperones, comma separated<input data-bf="chaperones" value="${esc((b.chaperones||[]).join(', '))}" ${dis}></label>
+    <label>Notes<input data-bf="notes" value="${esc(b.notes)}" ${dis}></label>
+    ${S.board?`<div class="acts"><button class="btn ghost" data-delb="${esc(b.id)}">Delete</button></div>`:''}</div>`).join('')||'<div class="empty">No bus days yet.</div>'}
+  ${S.board?`<h2 style="margin:32px 0 12px">Chaperone pool</h2>
+  <div class="card">${C.length?`<table class="stack"><thead><tr><th>Name</th><th>900 number</th><th>Signed up for</th></tr></thead><tbody>${C.map(c=>`<tr><td>${esc(c.name)}</td><td class="num">${esc(c.nd900)}</td><td>${esc(L.filter(b=>(b.chaperones||[]).some(x=>x.toLowerCase()===c.name.toLowerCase())).map(b=>fmtDate(b.date)+' '+b.location).join(' · '))}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No chaperones listed.</div>'}</div>
+  <div class="bar" style="margin-top:12px"><label>Name<input id="cn"></label><label>900 number<input id="c9" inputmode="numeric"></label><button class="btn ghost" id="addc">Add chaperone</button></div>`:''}`;
+}
+// ---------- project panel ----------
+function fld(p,path,label,type='text',extra=''){
+  const v=path.split('.').reduce((o,k)=>o?.[k],p);const dis=S.canWrite?'':'disabled';
+  if(type==='check')return `<label class="check"><input type="checkbox" data-f="${path}" ${v?'checked':''} ${dis}>${esc(label)}</label>`;
+  if(type==='area')return `<label class="full ${extra}">${esc(label)}<textarea data-f="${path}" ${dis}>${esc(v)}</textarea></label>`;
+  if(Array.isArray(type))return `<label>${esc(label)}<select data-f="${path}" ${dis}>${type.map(o=>`<option value="${esc(o)}" ${o===(v||'')?'selected':''}>${esc(o||'Not started')}</option>`).join('')}</select></label>`;
+  return `<label class="${extra}">${esc(label)}<input type="${type}" data-f="${path}" value="${esc(v)}" ${dis}></label>`;
+}
+function panel(){
+  const p=S.projects.get(S.open);if(!p){closePanel();return}
+  const t=teamOf(p.id).sort((a,b)=>(a.position==='Project Leader'?0:1)-(b.position==='Project Leader'?0:1)||(a.last||'').localeCompare(b.last||''));
+  const f=flags(p),n=sz(p),dis=S.canWrite?'':'disabled';
+  $('#sheet').innerHTML=`<div class="top"><h2 id="ptitle">${esc(p.name)}</h2><button class="btn ghost" data-close>Close</button></div>
+  <section><div class="mute">${esc(p.division)} · ${esc(p.season||'')}</div>
+   <div class="confirm">${p.confirmed?.at?`<span class="t-ok">Confirmed</span> <span class="mute">by ${esc(p.confirmed.by)} on ${esc(new Date(p.confirmed.at).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</span>`:'<span class="mute">Not confirmed yet.</span>'}
+   ${S.canWrite?`<button class="btn${p.confirmed?.at?' ghost':''}" id="confirm">${p.confirmed?.at?'Confirm again':'Confirm these details are correct'}</button>`:''}</div><div class="flags">${tags(p)}${f.map(x=>`<span class="tag t-flag">${esc(x)}</span>`).join('')||'<span class="t-ok">All set</span>'}</div></section>
+  <section><h3>Team <span class="mute">${n.entered} entered of ${n.planned} planned</span></h3>
+   ${t.map(m=>`<div class="mrow" data-m="${esc(m.id)}">
+     <label>First name<input data-mf="first" value="${esc(m.first)}" ${dis}></label>
+     <label>Last name<input data-mf="last" value="${esc(m.last)}" ${dis}></label>
+     <label>Role<select data-mf="position" ${dis}>${['Project Leader','Travel Team'].map(o=>`<option ${o===m.position?'selected':''}>${o}</option>`).join('')}</select></label>
+     <label>900 number<input data-mf="nd900" value="${esc(m.nd900)}" inputmode="numeric" ${dis}></label>
+     <label>Email<input type="email" data-mf="email" value="${esc(m.email)}" ${dis}></label>
+     <label>Cell<input type="tel" data-mf="cell" value="${esc(m.cell)}" ${dis}></label>
+     <label>Date of birth<input type="date" data-mf="dob" value="${esc(/^\d{4}-\d\d-\d\d$/.test(m.dob)?m.dob:'')}" ${dis}></label>
+     <label>Notes<input data-mf="notes" value="${esc(m.notes)}" ${dis}></label>
+     ${S.canWrite?`<div class="acts"><button class="btn ghost" data-delm="${esc(m.id)}">Remove</button></div>`:''}</div>`).join('')||(S.canWrite?'<p class="mute">No one entered yet.</p>':'<p class="mute">Sign in as a board member to see and edit the team.</p>')}
+   ${S.canWrite?'<div class="bar"><button class="btn" data-addm="Project Leader">Add project leader</button><button class="btn ghost" data-addm="Travel Team">Add travel team member</button></div>':''}
+   <div class="grid">${fld(p,'teamSize','Planned team size, leaders included','number')}</div></section>
+  <section><h3>Travel</h3><div class="grid">
+   ${fld(p,'travel.date','Travel date','date')}${fld(p,'travel.dateEnd','Return date, if overnight','date')}
+   ${fld(p,'travel.city','City')}${fld(p,'travel.transport','Transportation')}
+   ${fld(p,'travel.address','Company address','text','full')}
+   ${fld(p,'travel.chicagoBus','Rides the Chicago bus','check')}${fld(p,'travel.overnight','Overnight trip','check')}${fld(p,'travel.virtual','Virtual','check')}
+   ${fld(p,'travel.hotel','Hotel address','text','full')}${fld(p,'travel.sao','SAO status')}
+   ${p.travel?.dateText?`<p class="mute full" style="margin:0">Original date note from the spreadsheet: ${esc(p.travel.dateText)}</p>`:''}
+   ${fld(p,'travel.comments','Travel comments','area')}</div></section>
+  <section><h3>Checklist</h3><div class="grid">
+   ${fld(p,'status.monicaLinkSent','Meeting link with Monica sent','check')}${fld(p,'status.monicaStatus','Meeting with Monica',MONICA)}
+   ${fld(p,'status.ndCentral','ND Central request',NDC)}${fld(p,'status.ndCentralLink','ND Central request link','url')}
+   ${fld(p,'status.generalDues','All general dues paid','check')}${fld(p,'status.travelDues','All travel dues paid','check')}</div></section>
+  <section><h3>Company</h3><div class="grid">
+   ${fld(p,'name','Project name')}<label>Division<select data-f="division" ${dis}>${DIVS.map(d=>`<option ${d===p.division?'selected':''}>${esc(d)}</option>`).join('')}</select></label>
+   ${fld(p,'contacts','Company contacts')}${fld(p,'contactEmails','Contact emails')}${fld(p,'meetingTime','Weekly meeting time')}${fld(p,'season','Season')}
+   ${fld(p,'commentary','Commentary','area')}${fld(p,'bio','Website bio','area')}</div></section>
+  <section><h3>Meeting rooms</h3>${(p.rooms||[]).length?`<table><tbody>${p.rooms.map(r=>`<tr><td>${esc(r.room)}</td><td>${esc(r.day)}</td><td class="num">${esc(r.time)}</td><td>${r.sao?'<span class="t-ok">SAO approved</span>':'<span class="mute">Not approved</span>'}</td></tr>`).join('')}</tbody></table>`:'<p class="mute">No room booked.</p>'}</section>
+  <section id="hist"><h3>Recent changes</h3><p class="mute">Loading…</p></section>
+  ${S.board?`<section><button class="btn ghost" id="delp">Delete project</button></section>`:''}`;
+  loadHistory(p.id);
+}
+function openPanel(id){S.open=id;panel();const P=$('#panel');P.classList.add('open');P.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';$('#sheet').scrollTop=0;$('#sheet [data-close]').focus();if(location.hash!=='#p-'+id)history.replaceState(null,'','#p-'+id)}
+function closePanel(){S.open=null;const P=$('#panel');P.classList.remove('open');P.setAttribute('aria-hidden','true');document.body.style.overflow='';history.replaceState(null,'','#'+S.view);render()}
+// ---------- render ----------
+function render(){
+  if(document.body.classList.contains('out')||(sb&&!S.canWrite))return;
+  for(const b of document.querySelectorAll('#nav button'))b.setAttribute('aria-current',b.dataset.v===S.view?'page':'false');
+  const ae=document.activeElement,keep=ae&&ae.id&&$('#view').contains(ae)?{id:ae.id,s:ae.selectionStart}:null;
+  if(ae&&$('#view').contains(ae)&&ae.dataset.bf)return; // don't rebuild while typing in a bus row
+  $('#view').innerHTML=S.view==='projects'?vProjects():S.view==='people'?vPeople():S.view==='buses'?vBuses():vTravel();
+  if(keep){const el=document.getElementById(keep.id);if(el){el.focus();try{el.setSelectionRange(keep.s,keep.s)}catch(e){}}}
+  if(S.open&&!$('#sheet').contains(document.activeElement))panel();
+}
+function seasons(){
+  const ss=[...new Set([...S.projects.values()].map(p=>p.season).filter(Boolean))].sort().reverse();
+  if(!S.season&&ss.length)S.season=ss[0];
+  $('#season').innerHTML=ss.map(s=>`<option ${s===S.season?'selected':''}>${esc(s)}</option>`).join('')+'<option value="">All seasons</option>';
+}
+// ---------- writes ----------
+function setPath(path,v){const o={};let c=o;const ks=path.split('.');ks.slice(0,-1).forEach(k=>c=c[k]={});c[ks.at(-1)]=v;return o}
+async function save(ref,data){
+  if(!S.db||!S.canWrite)return;
+  try{await ref.update(data);toast('Saved');if(S.open)setTimeout(()=>loadHistory(S.open),400)}catch(e){if(e?.code==='invalid_argument'&&S.canWrite===null){S.canWrite=false;render()}toast('Could not save: '+(e?.message||e?.code||'error'))}
+}
+function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+async function addMember(pos){const id=uid('m');try{await S.db.doc('members/'+id).set({id,projectId:S.open,first:'',last:'',nd900:'',email:'',cell:'',dob:'',position:pos,notes:''});setTimeout(()=>document.querySelector(`[data-m="${id}"] input`)?.focus(),50)}catch(e){toast('Could not add: '+(e?.message||e?.code))}}
+async function newProject(){const id=uid('p');const p={id,season:S.season||'',division:S.div||DIVS[0],name:'New project',contacts:'',contactEmails:'',commentary:'',meetingTime:'',bio:'',teamSize:10,rooms:[],travel:{date:'',dateEnd:'',dateText:'',city:'',address:'',chicagoBus:false,overnight:false,transport:'',hotel:'',sao:'',comments:'',virtual:false},status:{monicaLinkSent:false,monicaStatus:'',ndCentral:'',ndCentralLink:'',generalDues:false,travelDues:false}};try{await S.db.doc('projects/'+id).set(p);S.projects.set(id,p);openPanel(id)}catch(e){toast('Could not create: '+(e?.message||e?.code))}}
+let armed=null;
+function confirmBtn(btn,fn){if(armed===btn){armed=null;fn()}else{armed=btn;btn.textContent='Tap again to confirm';btn.classList.add('danger');setTimeout(()=>{if(armed===btn){armed=null;render()}},4000)}}
+function csv(rows){return rows.map(r=>r.map(v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\n')}
+async function copy(text,n){try{await navigator.clipboard.writeText(text);toast(`Copied ${n} rows. Paste into Excel or Sheets.`)}catch(e){toast('Copy was blocked by the browser')}}
+// ---------- history ----------
+const LABEL={first:'first name',last:'last name',nd900:'900 number',dob:'date of birth','travel.date':'travel date','travel.dateEnd':'return date','travel.chicagoBus':'Chicago bus','travel.overnight':'overnight','travel.virtual':'virtual','status.monicaLinkSent':'Monica link sent','status.monicaStatus':'Monica meeting','status.ndCentral':'ND Central','status.ndCentralLink':'ND Central link','status.generalDues':'general dues','status.travelDues':'travel dues',teamSize:'planned team size',confirmed:'confirmation'};
+function flat(o,pre='',out={}){for(const k in o||{}){const v=o[k],p=pre?pre+'.'+k:k;if(isObj(v)&&k!=='confirmed')flat(v,p,out);else out[p]=JSON.stringify(v)}return out}
+function diff(a,b){const A=flat(a),B=flat(b);return [...new Set([...Object.keys(A),...Object.keys(B)])].filter(k=>A[k]!==B[k]&&k!=='id')}
+const H=new Map();
+async function loadHistory(pid){
+  const el=()=>document.getElementById('hist');if(!sb||!el())return;
+  const {data,error}=await sb.from('changes').select('*').eq('project_id',pid).order('at',{ascending:false}).limit(15);
+  if(!el()||S.open!==pid)return;
+  if(error){el().innerHTML='<h3>Recent changes</h3><p class="mute">History could not load.</p>';return}
+  for(const c of data)H.set(c.id,c);
+  const rows=data.filter(c=>c.action!=='insert'||c.by_email).map(c=>{
+    const who=c.tbl==='members'?((c.new_data||c.old_data)?.first||'')+' '+((c.new_data||c.old_data)?.last||''):'';
+    const what=c.action==='update'?(c.tbl==='members'?`Changed ${esc(who.trim()||'a team member')}: `:'Changed ')+diff(c.old_data,c.new_data).map(k=>esc(LABEL[k]||k.split('.').pop())).join(', '):c.action==='insert'?`Added ${esc(who.trim()||'a team member')}`:`Removed ${esc(who.trim()||'a team member')}`;
+    const when=new Date(c.at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    return `<div class="hrow"><div>${what}<br><span class="mute">${esc(c.by_email||'import')} · ${esc(when)}</span></div>${S.board&&c.by_email?`<button class="btn ghost" data-undo="${c.id}">Undo</button>`:''}</div>`}).join('');
+  el().innerHTML='<h3>Recent changes</h3>'+(rows||'<p class="mute">No changes since the import.</p>');
+}
+async function undo(id,btn){
+  const c=H.get(id);if(!c)return;
+  confirmBtn(btn,async()=>{
+    try{
+      let r;
+      if(c.action==='update')r=await sb.from(c.tbl).update(c.tbl==='projects'?{data:c.old_data,season:c.old_data.season||''}:c.tbl==='members'?{data:c.old_data,project_id:c.old_data.projectId}:{data:c.old_data}).eq('id',c.row_id);
+      else if(c.action==='insert')r=await sb.from(c.tbl).delete().eq('id',c.row_id);
+      else r=await sb.from(c.tbl).insert(c.tbl==='members'?{id:c.row_id,project_id:c.old_data.projectId,data:c.old_data}:{id:c.row_id,data:c.old_data});
+      if(r.error)throw r.error;
+      const col=c.tbl;if(c.action==='insert')MAP[col].delete(c.row_id);else MAP[col].set(c.row_id,{...c.old_data,id:c.row_id});
+      toast('Undone');render();if(S.open)loadHistory(S.open);
+    }catch(e){toast('Could not undo: '+(e?.message||e))}
+  });
+}
+// ---------- events ----------
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,[data-open],[data-close]');if(!t)return;
+  if(t.dataset.v){S.view=t.dataset.v;history.replaceState(null,'','#'+S.view);render();scrollTo(0,0)}
+  else if(t.dataset.close!==undefined)closePanel();
+  else if(t.dataset.open)openPanel(t.dataset.open);
+  else if(t.dataset.jump){document.getElementById('d-'+t.dataset.jump)?.scrollIntoView({block:'start'})}
+  else if(t.dataset.f&&t.classList.contains('chip')){S.filter=t.dataset.f;render()}
+  else if(t.dataset.addm)addMember(t.dataset.addm);
+  else if(t.dataset.delm)confirmBtn(t,()=>S.db.doc('members/'+t.dataset.delm).delete().then(()=>toast('Removed')));
+  else if(t.dataset.delb)confirmBtn(t,()=>S.db.doc('bus/'+t.dataset.delb).delete().then(()=>toast('Deleted')));
+  else if(t.id==='delp')confirmBtn(t,async()=>{const id=S.open;for(const m of teamOf(id))await S.db.doc('members/'+m.id).delete();await S.db.doc('projects/'+id).delete();closePanel();toast('Project deleted')});
+  else if(t.id==='confirm')save(S.db.doc('projects/'+S.open),{confirmed:{by:S.user?.email||'',at:new Date().toISOString()}});
+  else if(t.dataset.undo)undo(+t.dataset.undo,t);
+  else if(t.id==='newp')newProject();
+  else if(t.id==='newb'){const id=uid('b');S.db.doc('bus/'+id).set({id,date:'',location:'Chicago',team:'Various',chaperones:[],notes:'',season:S.season||''})}
+  else if(t.id==='addc'){const n=$('#cn').value.trim();if(!n)return;const id=uid('c');S.db.doc('chaperones/'+id).set({id,name:n,nd900:$('#c9').value.trim()})}
+  else if(t.id==='csvp'){const L=filtered();copy(csv([['Division','Project','Date','City','Address','Chicago bus','Overnight','Hotel','Team entered','Team planned','Flags'],...L.map(p=>{const n=sz(p);return [p.division,p.name,p.travel?.date,p.travel?.city,p.travel?.address,p.travel?.chicagoBus?'Y':'N',p.travel?.overnight?'Y':'N',p.travel?.hotel,n.entered,n.planned,flags(p).join('; ')]})]),L.length)}
+  else if(t.id==='csvm'){const L=[...S.members.values()];copy(csv([['Division','Project','Last','First','900 number','Email','Cell','Date of birth','Role'],...L.map(m=>{const p=S.projects.get(m.projectId)||{};return [p.division,p.name,m.last,m.first,m.nd900,m.email,m.cell,m.dob,m.position]})]),L.length)}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.open)closePanel();if(e.key==='Enter'&&e.target.dataset?.open)openPanel(e.target.dataset.open)});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='q'){S.q=t.value;render()}else if(t.id==='pq'){S.pq=t.value;render()}});
+document.addEventListener('change',e=>{
+  const t=e.target,val=t.type==='checkbox'?t.checked:t.type==='number'?+t.value:t.value.trim();
+  if(t.id==='div'){S.div=t.value;render()}
+  else if(t.id==='season'){S.season=t.value;render()}
+  else if(t.dataset.f&&S.open){save(S.db.doc('projects/'+S.open),setPath(t.dataset.f,val))}
+  else if(t.dataset.mf){save(S.db.doc('members/'+t.closest('[data-m]').dataset.m),{[t.dataset.mf]:val})}
+  else if(t.dataset.bf){const id=t.closest('[data-b]').dataset.b;save(S.db.doc('bus/'+id),{[t.dataset.bf]:t.dataset.bf==='chaperones'?val.split(',').map(s=>s.trim()).filter(Boolean):val})}
+});
+$('#sheet').addEventListener('focusout',()=>setTimeout(()=>{if(S.open&&!$('#sheet').contains(document.activeElement))panel()},0));
+function route(){const h=location.hash.slice(1);if(h.startsWith('p-')&&S.projects.has(h.slice(2)))openPanel(h.slice(2));else if(['travel','projects','people','buses'].includes(h)){S.view=h;render()}}
+addEventListener('hashchange',route);
+render();
+// ---------- data (Supabase) ----------
+const MAP={projects:S.projects,members:S.members,bus:S.bus,chaperones:S.chaps};
+const isObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+const merge=(a,b)=>{const o={...a};for(const k in b)o[k]=isObj(b[k])&&isObj(a?.[k])?merge(a[k],b[k]):b[k];return o};
+const toRow=(col,o)=>({id:o.id,data:o,...(col==='projects'?{season:o.season||''}:{}),...(col==='members'?{project_id:o.projectId}:{})});
+const fromRow=r=>({...r.data,id:r.id});
+const DB={doc(path){const [col,id]=path.split('/');return{
+  async set(o){o={...o,id};const {error}=await sb.from(col).upsert(toRow(col,o));if(error)throw error;MAP[col].set(id,o);render()},
+  async update(patch){const cur=MAP[col].get(id);if(!cur)throw {message:'That item no longer exists'};const next=merge(cur,patch);
+    const {data,error}=await sb.from(col).update(toRow(col,next)).eq('id',id).select('id');if(error)throw error;
+    if(!data?.length)throw {message:'you are not on the board list'};MAP[col].set(id,next);render()},
+  async delete(){const {error}=await sb.from(col).delete().eq('id',id);if(error)throw error;MAP[col].delete(id);render()}}}};
+async function loadAll(col){
+  const out=[];for(let from=0;;from+=1000){const {data,error}=await sb.from(col).select('id,data').order('id').range(from,from+999);if(error)throw error;out.push(...data);if(data.length<1000)break}
+  MAP[col].clear();for(const r of out)MAP[col].set(r.id,fromRow(r));
+}
+let realtime=null;
+function subscribe(){
+  if(realtime)sb.removeChannel(realtime);
+  realtime=sb.channel('roster');
+  for(const col of Object.keys(MAP))realtime.on('postgres_changes',{event:'*',schema:'public',table:col},p=>{
+    if(p.eventType==='DELETE')MAP[col].delete(p.old.id);else MAP[col].set(p.new.id,fromRow(p.new));
+    render();
+  });
+  realtime.subscribe();
+}
+async function refresh(){
+  const st=$('#status');
+  try{
+    const {data:{session}}=await sb.auth.getSession();
+    S.user=session?.user||null;
+    S.board=false;S.mine=new Set();
+    for(const m of Object.values(MAP))m.clear();
+    authUI();
+    st.style.display='';st.className='note';
+    if(!S.user){$('#view').innerHTML=LANDING;st.style.display='none';document.body.classList.add('out');return}
+    document.body.classList.remove('out');
+    const {data:acc,error:ae}=await sb.rpc('my_access');if(ae)throw ae;
+    S.board=!!acc?.board;S.mine=new Set(acc?.projects||[]);S.canWrite=S.board||S.mine.size>0;
+    if(!S.canWrite){$('#view').innerHTML='';st.textContent=`You're signed in as ${S.user.email}, but that address isn't on the board list or listed as a project leader. Ask a board member to add you.`;return}
+    await Promise.all(['projects','members','bus',...(S.board?['chaperones']:[])].map(loadAll));
+    seasons();
+    if(!S.board){st.textContent=`You're signed in as a project leader for ${[...S.mine].map(id=>S.projects.get(id)?.name).filter(Boolean).join(', ')}. Please check your project's details and team, fix anything wrong, then press Confirm.`;if(S.mine.size===1&&!location.hash)history.replaceState(null,'','#p-'+[...S.mine][0])}
+    else st.style.display='none';
+    render();route();subscribe();
+  }catch(e){st.style.display='';st.className='note err';st.textContent='The roster could not load: '+(e?.message||e)}
+}
+function authUI(){
+  const a=$('#auth');
+  a.innerHTML=S.user?`<span class="who">${esc(S.user.email)}</span><button class="btn ghost hd" id="signout">Sign out</button>`:`<button class="btn hd" id="signin">Sign in</button>`;
+}
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.id==='signin')$('#login').showModal();
+  else if(t.id==='signout'){await sb.auth.signOut();refresh()}
+  else if(t.id==='google'){const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{hd:CFG.emailDomain||''}}});if(error)toast(error.message)}
+  else if(t.id==='closelogin')$('#login').close();
+});
+$('#magic').addEventListener('submit',async e=>{
+  e.preventDefault();const email=$('#lemail').value.trim();if(!email)return;
+  const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:true}});
+  $('#lmsg').textContent=error?('Could not send: '+error.message):`Check ${email} for a sign-in link.`;
+});
+const LANDING=`<div style="max-width:560px;padding:48px 0"><h1>SIBC project roster</h1><p class="lede">Board members and project leaders sign in with their Notre Dame email to see and confirm project details, teams and travel.</p><p><button class="btn" id="signin">Sign in</button></p></div>`;
+const CFG=window.SIBC_CONFIG||{};
+if(!CFG.supabaseUrl||!CFG.supabaseAnonKey||!window.supabase){$('#status').className='note err';$('#status').textContent='This copy is not connected to a database yet. Fill in config.js (see README).'}
+else{
+  sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey);
+  S.db=DB;
+  sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_IN'||ev==='SIGNED_OUT'){$('#login').open&&$('#login').close();refresh()}});
+  refresh();
+}
+}
+</script>
+</body>

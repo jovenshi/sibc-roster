@@ -25,7 +25,7 @@ body.out nav,body.out #season{display:none}
 header{background:#000e3f;color:#eef1fb;border-bottom:3px solid #95c227;position:sticky;top:0;z-index:5}
 header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-block:12px}
 header .brand{font:800 22px "Red Hat Display",sans-serif;margin-inline-end:auto}
-header .brand span{color:#95c227}
+header .brand{display:block;background:#fff;border-radius:10px;padding:6px 12px;line-height:0}header .brand img{height:40px;width:auto;display:block}@media(max-width:600px){header .brand img{height:32px}}
 nav{display:flex;gap:4px;overflow-x:auto;max-width:100%}
 nav button{flex:none}
 #season{width:auto;background:#132565;color:#fff;border-color:#24387e}
@@ -112,7 +112,7 @@ pre,.scroll{overflow-x:auto}
 </head>
 <body>
 <header><div class="wrap">
-  <div class="brand">SIBC <span>roster</span></div>
+  <a class="brand" href="#travel" aria-label="SIBC roster home"><img src="logo.png" alt="Student International Business Council" width="531" height="103"></a>
   <nav id="nav">
     <button data-v="travel">Travel</button>
     <button data-v="projects">Projects</button>

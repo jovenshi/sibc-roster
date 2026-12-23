@@ -69,6 +69,7 @@ protect the data, so never put the Supabase **service_role** key in this reposit
 - **Travel:** the Travel page groups teams by day, works out how many buses each Chicago day needs, and lets the board pick chaperones. The chaperone list is the exec board and directors, plus anyone added by name; untick people who shouldn't be offered.
 - **Removing people:** open the project and press **Remove**; **Undo** shows for 10 seconds. Tick several people to remove them together. Later, board members and directors can undo a removal under **Recent changes**.
 - **Contacts and locations from last year's master roster (exec board only):** Projects > More tools > **Import contacts and locations**, then pick the whole master roster Excel file. Only the Confirmed Projects and Travel Dates and Location tabs are read, in your browser; nothing about students is saved. It fills blank company contacts, cities and office addresses, never touches travel dates, and lists any differences so you can tick which to replace.
+- **Excel backup (exec board and advisors):** pick the season at the top, then Projects > More tools > **Download Excel backup**. It reads the live database and saves a file with the same tabs and columns as the old master roster. It holds everyone's personal details, so keep it somewhere private. The layout is in `backup.js`; `exceljs.min.js` is the unmodified ExcelJS 4.4.0 library (MIT license, in `exceljs.LICENSE.txt`).
 
 ## Updating the database rules
 `schema.sql` is safe to run again on the live database. The page works without the newest part (v3), but

@@ -323,7 +323,7 @@ function vHome(){
   <section class="card side pad"><h2>Next trip</h2>${trip}<button class="btn ghost" data-v="travel">See all travel</button></section></div>`;
 }
 function toolsMenu(){return `<details class="menu"><summary class="btn ghost">More tools</summary><div>
-  <button id="newp">Add one project</button>${S.v3?'<button data-v="signup">Sign up project leaders</button>':''}<button id="plpastebtn">Paste project leaders</button>${S.board?`<button id="xlbtn">Import contacts and locations</button>${S.v3?'<button data-v="due">Due dates and Monica form</button>':''}`:''}<button id="csvp">Copy list as CSV</button></div></details>`}
+  <button id="newp">Add one project</button>${S.v3?'<button data-v="signup">Sign up project leaders</button>':''}<button id="plpastebtn">Paste project leaders</button>${S.board?`<button id="xlbtn">Import contacts and locations</button><button id="backup">Download Excel backup (${esc(S.season||CUR)})</button>${S.v3?'<button data-v="due">Due dates and Monica form</button>':''}`:''}<button id="csvp">Copy list as CSV</button></div></details>`}
 const LEGEND=()=>`<p class="legend"><span><i class="st-late"></i>Late</span><span><i class="st-soon"></i>Due in the next 7 days</span><span><i class="st-later"></i>Due later, or no due date</span><span>Waiting: needs a final roster first</span></p>`;
 function vProjects(){
   const L=filtered(),D=myDivs(),solo=!S.board&&D.length===1?D[0]:'';
@@ -801,6 +801,35 @@ async function xlImport(){
     $('#importxl').close();render(true);toast(`Updated ${pupd.size} projects`);
   }catch(e){prev.textContent='Stopped: '+(e?.message||e)+'. Everything saved before this point is kept; running the import again skips it.';$('#xlgo').disabled=false}
 }
+// ---- Excel backup in the master roster's layout (exec board and advisors) ----
+function addScript(src){return new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>{sc.remove();no(new Error('the download tool did not load'))};document.head.appendChild(sc)})}
+// Reads a whole table straight from the database, and fails rather than return part of it.
+async function readAll(col){
+  const out=[];let total=0;
+  for(let from=0;;from+=1000){const {data,error,count}=await sb.from(col).select('id,data',{count:'exact'}).order('id').range(from,from+999);if(error)throw error;out.push(...data);total=count;if(data.length<1000)break}
+  if(out.length!==total)throw new Error('the roster changed while it was being read');
+  return out.map(fromRow);
+}
+let backingUp=false;
+async function downloadBackup(){
+  if(backingUp)return;
+  if(adding.size||unsaved.size||edits.size){toast('Some changes are still being saved. Try again in a moment.');return}
+  backingUp=true;const season=S.season||CUR;toast(`Preparing the ${season} backup…`);
+  try{
+    const {data:acc,error}=await sb.rpc('my_access');if(error)throw error;
+    if(!acc?.board&&!acc?.advisor)throw new Error('only the exec board and advisor can download it');
+    if(!window.ExcelJS)await addScript('exceljs.min.js');
+    if(!window.SIBCBackup)await addScript('backup.js');
+    const [projects,members,bus,chaps]=await Promise.all(['projects','members','bus','chaperones'].map(readAll));
+    if(!projects.some(p=>p.season===season))throw new Error(`${season} has no projects`);
+    const listed=new Set(chaps.map(c=>(c.name||'').toLowerCase())),chaperones=[...chaps,...pool(true).filter(x=>!listed.has(x.name.toLowerCase()))];
+    for(const p of projects)p.status={...p.status,monicaLinkSent:formReady(p)};
+    const buf=await SIBCBackup.build(ExcelJS,{projects,members,bus,chaperones},season).xlsx.writeBuffer();
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    a.download=`SIBC Master Roster ${season} backup ${today()}.xlsx`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    toast('Backup downloaded');
+  }catch(e){toast('Could not make the backup: '+(e?.message||e))}finally{backingUp=false}
+}
 // ---- forms for people who aren't in the roster yet: joining a team (#join-) and leading one (#lead-) ----
 const JOIN_KEY='sibc-join';
 function pendingJoin(){
@@ -1095,6 +1124,7 @@ document.addEventListener('click',e=>{
   else if(t.id==='addc'){const n=$('#cn').value.trim(),x=setting('chaperones').extra||[];if(n&&!pool(true).some(y=>y.name.toLowerCase()===n.toLowerCase()))saveSetting('chaperones',{extra:[...x,n]});else if(n)toast(`${n} is already on the list`)}
   else if(d.delextra)saveSetting('chaperones',{extra:(setting('chaperones').extra||[]).filter(x=>x!==d.delextra)});
   else if(t.id==='csvp'){const L=filtered();copy(csv([['Division','Project','Date','City','Address','Chicago bus','Overnight','Hotel','Team entered','Team planned',...STEPS.map(x=>x[2])],...L.map(p=>{const n=sz(p);return [p.division,p.name,p.travel?.date,p.travel?.city,p.travel?.address,p.travel?.chicagoBus?'Y':'N',p.travel?.overnight?'Y':'N',p.travel?.hotel,n.entered,n.planned,...states(p).map(s=>s.t)]})]),L.length)}
+  else if(t.id==='backup')downloadBackup();
   else if(t.id==='csvm'){const L=peopleList();copy(csv([['Division','Project','Last','First','900 number','Email','Cell','Date of birth','Role'],...L.map(m=>{const p=S.projects.get(m.projectId)||{};return [p.division,p.name,m.last,m.first,m.nd900,m.email,m.cell,m.dob,m.position]})]),L.length)}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const m of document.querySelectorAll('.menu[open]')){m.open=false;m.querySelector('summary').focus()}if(e.key==='Enter'&&e.target.id==='newco'){e.preventDefault();newCompany()}});

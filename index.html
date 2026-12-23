@@ -140,6 +140,7 @@ pre,.scroll{overflow-x:auto}
 </main>
 <div id="panel" aria-hidden="true"><div class="scrim" data-close></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ptitle" id="sheet"></div></div>
 <div class="toast" id="toast" role="status"></div>
+<dialog id="importxl" aria-label="Import contacts and locations" style="width:min(760px,94vw)"></dialog>
 <dialog id="plpaste" aria-label="Paste project leaders" style="width:min(720px,94vw)"></dialog>
 <dialog id="newseason" aria-label="Start a new season" style="width:min(720px,94vw)"></dialog>
 <dialog id="login" aria-labelledby="ltitle"><h2 id="ltitle">Sign in</h2>
@@ -227,7 +228,7 @@ function vProjects(){
   return `<div class="bar"><h1 style="flex:1 1 100%">Projects</h1>
    <label>Search<input id="q" type="search" value="${esc(S.q)}" placeholder="Company, city, note"></label>
    <label>Division<select id="div"><option value="">All divisions</option>${DIVS.map(d=>`<option ${d===S.div?'selected':''}>${esc(d)}</option>`).join('')}</select></label>
-   ${lineup()?`<button class="btn" id="newp">New project</button><button class="btn ghost" id="newseasonbtn">Carry projects into ${esc(CUR)}</button><button class="btn ghost" id="plpastebtn">Paste project leaders</button>`:''}<button class="btn ghost" id="csvp">Copy as CSV</button></div>
+   ${lineup()?`<button class="btn" id="newp">New project</button><button class="btn ghost" id="newseasonbtn">Carry projects into ${esc(CUR)}</button><button class="btn ghost" id="plpastebtn">Paste project leaders</button>`:''}${S.board?'<button class="btn ghost" id="xlbtn">Import contacts and locations</button>':''}<button class="btn ghost" id="csvp">Copy as CSV</button></div>
   <div class="chips" role="group" aria-label="Saved views">${Object.entries(FILTERS).map(([k,[l,fn]])=>`<button class="chip" data-f="${k}" aria-pressed="${S.filter===k}">${esc(l)} <span class="mute">${proj().filter(fn).length}</span></button>`).join('')}</div>
   <div class="card">${L.length?`<table class="stack"><thead><tr><th>Project</th><th>Division</th><th>Date</th><th>Where</th><th>Team</th><th>Flags</th></tr></thead><tbody>${L.map(p=>{const n=sz(p),f=flags(p);return `<tr tabindex="0" data-open="${esc(p.id)}"><td><b>${esc(p.name)}</b><br>${tags(p)}</td><td>${esc(p.division)}</td><td class="num">${esc(p.travel?.virtual?'Virtual':fmtDate(p.travel?.date)||'—')}</td><td>${esc(p.travel?.city||'')}</td><td class="num">${n.entered} / ${n.planned}</td><td>${f.length?f.map(x=>`<span class="tag t-flag">${esc(x)}</span>`).join(''):'<span class="t-ok">All set</span>'}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">No projects match.</div>'}</div>`;
 }
@@ -425,6 +426,99 @@ async function plAdd(){
   if(error){toast('Could not add: '+error.message);$('#pladd').disabled=false;return}
   for(const r of rows)S.members.set(r.id,r.data);$('#plpaste').close();render();toast(`Added ${rows.length} project leaders`);
 }
+// ---- import the master roster workbook (board) ----
+const XL_ALIAS={'bcg x nrdc':'bcg natural resources defense council','bcg nrdc':'bcg natural resources defense council','natural resource defense council':'bcg natural resources defense council','natural resources defense council x bcg':'bcg natural resources defense council',
+'center street holdings':'centerstreet holdings','cuesta':'cuesta partners','deloitte x tfa':'deloitte teach for america','deloitte tfa':'deloitte teach for america','teach for america':'deloitte teach for america','teach for america x deloitte':'deloitte teach for america',
+'harrison street':'harrison st capital','jeffries':'jefferies','kpmg x ace':'kpmg alliance for catholice education','ace kpmg':'kpmg alliance for catholice education','ace':'kpmg alliance for catholice education','ace x kpmg':'kpmg alliance for catholice education',
+'lek x montana de luz':'lek montana de luz','lek mdl':'lek montana de luz','montana de luz':'lek montana de luz','montana de luz x lek':'lek montana de luz','pennyback':'pennybacker capital',
+'prudential global invesment management':'prudential global investment management','walton street':'walton st capital',
+'west monroe x sbvtc':'west monroe st bakhita s vocational training center','sbvtx wm':'west monroe st bakhita s vocational training center','st bakhita':'west monroe st bakhita s vocational training center','st bakhita s x west monroe':'west monroe st bakhita s vocational training center',
+'gtcr team 1':'gtcr 1','gtcr team 2':'gtcr 2','gtcr':'gtcr 1','blackstone infra':'blackstone','blackstone infrastructure':'blackstone','jfp holding':'jfp holdings','jpm ib':'jpm','jp morgan':'jpm',
+'lazard rx':'lazard','pwc 1':'pwc blue','pwc 2':'pwc green','citi nyc':'citi','mckinsey miami':'mckinsey','piper sandler tech':'piper sandler','kpmg actuarial club':'kpmg actuary',
+'pwp ny':'pwp nyc','pwp chicago':'pwp chicago','pwp':'pwp chicago','pjt partners':'pjt','rothschild and co':'rothschild','goldman sachs pwm':'gs pwm','garda capital partners':'garda capital','oak view':'oak view group'};
+const XL_DIV={'impact consulting|deloitte':'deloitte teach for america','impact consulting|kpmg':'kpmg alliance for catholice education','impact consulting|west monroe':'west monroe st bakhita s vocational training center','tech|kpmg':'kpmg actuary'};
+let XL=null;
+function xlLib(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=ok;sc.onerror=()=>no(new Error('Could not load the spreadsheet reader'));document.head.appendChild(sc)})}
+function xlDialog(){
+  const ss=[...new Set([...S.projects.values()].map(p=>p.season).filter(Boolean))].sort((a,b)=>seasonKey(b)-seasonKey(a));
+  const def=ss.includes('Fall 2026')?'Fall 2026':(S.season||ss[0]||'');
+  $('#importxl').innerHTML=`<h2>Import contacts and locations</h2>
+  <p class="mute">Pick the whole master roster Excel file. It's read on this computer, only the Confirmed Projects and Travel Dates and Location tabs are looked at (every other tab is ignored), and from those only each project's company contacts, city and office address are used: nothing about students is imported, and travel dates aren't touched. Blank fields are filled in, including on projects already carried into a later season. Where the site already has something different, you choose. You'll see a preview first.</p>
+  <div class="grid"><label>Season to fill<select id="xlseason">${ss.map(x=>`<option ${x===def?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
+  <label>Excel file<input type="file" id="xlfile" accept=".xlsx,.xlsm,.xls"></label></div>
+  <div id="xlprev" role="status" style="margin-top:12px"></div>
+  <div class="bar" style="margin-top:12px"><button class="btn" id="xlgo" type="button" disabled>Import</button><button class="btn ghost" id="xlclose" type="button">Close</button></div>`;
+  XL=null;$('#importxl').showModal();
+}
+const xs=v=>v==null?'':(v instanceof Date?v.toISOString().slice(0,10):String(typeof v==='number'&&Number.isInteger(v)?v:v).trim());
+const xd=v=>{if(v instanceof Date)return `${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,'0')}-${String(v.getDate()).padStart(2,'0')}`;const t=xs(v),m=t.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})$/);if(m){const y=m[3].length===2?(+m[3]>30?'19':'20')+m[3]:m[3];return `${y}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`}return /^\d{4}-\d\d-\d\d$/.test(t)?t:''};
+const yes=v=>/^(y|yes|true|x|✅|✔|paid|done|complete|completed|approved|1)$/i.test(xs(v));
+function xlSheet(wb,re){const ok=wb.SheetNames.filter(n=>re.test(n)&&!/^copy of/i.test(n.trim()));const n=ok.sort((x,y)=>x.length-y.length)[0];if(!n)return null;const rows=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null});
+  const hi=rows.findIndex(r=>r.some(c=>/^\s*(project|company)\s*$/i.test(xs(c))));if(hi<0)return null;
+  const hdr=rows[hi].map(c=>xs(c).toLowerCase());const col=re2=>hdr.findIndex(h=>re2.test(h));
+  return {name:n,hdr,col,rows:rows.slice(hi+1).filter(r=>r.some(c=>xs(c)))}}
+async function xlRead(file){
+  const prev=$('#xlprev');prev.textContent='Reading…';$('#xlgo').disabled=true;
+  try{await xlLib()}catch(e){prev.textContent=e.message;return}
+  const wb=XLSX.read(await file.arrayBuffer(),{cellDates:true});
+  const season=$('#xlseason').value,projs=[...S.projects.values()].filter(p=>p.season===season);
+  const byNorm=new Map();for(const p of projs){const k=norm(p.name);if(!byNorm.has(k))byNorm.set(k,[]);byNorm.get(k).push(p)}
+  const unmatched=new Map(),fix=XL?.fix||{};
+  const match=(div,name,tab)=>{let n=norm(name);if(!n||n==='none')return null;
+    const key=`${norm(div)}|${n}`;if(fix[key])return S.projects.get(fix[key])||null;
+    n=XL_DIV[key]||XL_ALIAS[n]||n;let c=byNorm.get(n)||[];
+    if(c.length>1)c=c.filter(p=>norm(p.division)===norm(div));
+    if(c.length===1)return c[0];
+    const f=projs.filter(p=>norm(p.division)===norm(div)&&(norm(p.name).startsWith(n)||n.startsWith(norm(p.name))));
+    if(f.length===1)return f[0];
+    if(!unmatched.has(key))unmatched.set(key,{div:xs(div),name:xs(name),tabs:new Set(),n:0});const u=unmatched.get(key);u.tabs.add(tab);u.n++;return null};
+  const fills=new Map();const F=(pid)=>{if(!fills.has(pid))fills.set(pid,{});return fills.get(pid)};
+  const addTo=(f,k,v)=>{v=xs(v);if(!v)return;f[k]=f[k]&&!f[k].split('; ').includes(v)?f[k]+'; '+v:(f[k]||v)};
+  const divIdx=t=>{const i=t.col(/^division/);return i>=0?i:(t.hdr[0]===''?0:-1)};
+  const tabs=[];
+  const cp=xlSheet(wb,/confirmed projects?/i);
+  if(cp){tabs.push(cp.name);const ci=re=>cp.col(re),iN=ci(/contact names?|^contacts?$/),iE=ci(/contact e-?mails?/),iP=ci(/contact (phone|cell|number)/);
+    for(const r of cp.rows){const p=match(xs(r[divIdx(cp)]),xs(r[cp.col(/^company|^project/)]),cp.name);if(!p)continue;const f=F(p.id);
+      addTo(f,'contacts',[iN<0?'':xs(r[iN]),iP<0?'':xs(r[iP])].filter(Boolean).join(' · '));if(iE>=0)addTo(f,'contactEmails',r[iE])}}
+  const td=xlSheet(wb,/travel dates/i);
+  if(td){tabs.push(td.name);const iC=td.col(/^city|travel location/),iA=td.col(/address/),iPr=td.col(/^project/);
+    for(const r of td.rows){let nm=xs(r[iPr]);if(norm(nm)==='pwp')nm=/new york/i.test(xs(r[iC]))?'PWP NYC':'PWP Chicago';
+      const p=match(xs(r[divIdx(td)]),nm,td.name);if(!p)continue;const f=F(p.id);
+      if(iC>=0&&xs(r[iC])&&!/virtual/i.test(xs(r[iC])))f.city=f.city||xs(r[iC]);if(iA>=0&&xs(r[iA]))f.address=f.address||xs(r[iA])}}
+  if(!tabs.length){prev.textContent="Couldn't find the Confirmed Projects or Travel Dates and Location tabs in that file.";return}
+  // apply to the project and any later copies carried from it: fill blanks; list differences
+  const FIELDS=[['contacts','contacts','Company contacts'],['contactEmails','contactEmails','Contact emails'],['city','travel.city','City'],['address','travel.address','Office address']];
+  const pupd=new Map(),conf=[];
+  const targets=pid=>{const out=[pid];for(const q of S.projects.values())if(q.carriedFrom&&out.includes(q.carriedFrom)&&!out.includes(q.id))out.push(q.id);return out};
+  const city=v=>{const n=norm(v).replace(/ /g,'');return /^(nyc|newyork|newyorkcity|newyorkny)$/.test(n)?'nyc':n};
+  const same=(a,b)=>norm(a)===norm(b)||city(a)===city(b);
+  for(const [pid,f] of fills)for(const id of targets(pid)){const p=S.projects.get(id);
+    for(const [k,path,label] of FIELDS){const v=f[k];if(!v)continue;const cur=path.split('.').reduce((o,x)=>o?.[x],p)||'';
+      if(!cur)pupd.set(id,merge(pupd.get(id)||{},setPath(path,v)));else if(!same(cur,v))conf.push({id,path,label,cur,v})}}
+  XL={file,season,newRows:new Map(),upd:new Map(),pupd,conf,fix,unmatched};
+  const later=[...pupd.keys()].filter(id=>S.projects.get(id).season!==season).length;
+  const projOpts=projs.slice().sort((a,b)=>(a.division+a.name).localeCompare(b.division+b.name)).map(p=>`<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.division)})</option>`).join('');
+  const show=pt=>esc([pt.contacts,pt.contactEmails,pt.travel?.city,pt.travel?.address].filter(Boolean).join(' / '));
+  prev.innerHTML=`<p><b>Found company contacts, cities and office addresses for ${fills.size} projects</b> (from ${tabs.map(esc).join(', ')}). Nothing about students is read or imported, and travel dates aren't touched.</p><ul>
+   <li>${pupd.size-later} projects in ${esc(season)} get blank fields filled in</li>
+   ${later?`<li>${later} copies already carried into a later season get the same blanks filled</li>`:''}</ul>
+   ${pupd.size?`<details><summary>Preview of what gets filled</summary><ul>${[...pupd.entries()].map(([id,pt])=>`<li>${esc(S.projects.get(id).name)} <span class="mute">${esc(S.projects.get(id).season)}</span>: ${show(pt)}</li>`).join('')}</ul></details>`:''}
+   ${conf.length?`<p><b>${conf.length} field${conf.length===1?'':'s'} already have something different.</b> The site's value is kept unless you tick "use spreadsheet".</p>${conf.map((c,i)=>`<div class="fixrow"><span><b>${esc(S.projects.get(c.id).name)}</b> <span class="mute">${esc(S.projects.get(c.id).season)} · ${esc(c.label)}</span><br>Site: ${esc(c.cur)}<br>Spreadsheet: ${esc(c.v)}</span><label class="check" style="min-height:0"><input type="checkbox" data-xlc="${i}">Use spreadsheet</label></div>`).join('')}`:''}
+   ${unmatched.size?`<p><b>${unmatched.size} name${unmatched.size===1?'':'s'} didn't match a project in ${esc(season)}.</b> Pick the right project, or leave on Skip.</p>${[...unmatched.entries()].map(([k,u])=>`<div class="fixrow"><span>${esc(u.name)} <span class="mute">${esc(u.div)}</span></span><select data-xlfix="${esc(k)}"><option value="">Skip</option>${projOpts}</select></div>`).join('')}`:''}`;
+  $('#xlgo').disabled=!(pupd.size||conf.length);
+}
+async function xlImport(){
+  const {newRows,upd,conf}=XL,pupd=new Map(XL.pupd);$('#xlgo').disabled=true;const prev=$('#xlprev');
+  document.querySelectorAll('[data-xlc]:checked').forEach(x=>{const c=conf[+x.dataset.xlc];pupd.set(c.id,merge(pupd.get(c.id)||{},setPath(c.path,c.v)))});
+  if(!pupd.size){prev.textContent='Nothing to change.';return}
+  try{
+    const rows=[...newRows.values()].map(d=>({id:d.id,project_id:d.projectId,data:d}));
+    for(let i=0;i<rows.length;i+=200){prev.textContent=`Saving people ${i+1}–${Math.min(i+200,rows.length)} of ${rows.length}…`;const {error}=await sb.from('members').insert(rows.slice(i,i+200));if(error)throw error;rows.slice(i,i+200).forEach(r=>S.members.set(r.id,r.data))}
+    let n=0;for(const [id,patch] of upd){prev.textContent=`Filling in details ${++n} of ${upd.size}…`;await S.db.doc('members/'+id).update(patch)}
+    n=0;for(const [id,patch] of pupd){prev.textContent=`Updating projects ${++n} of ${pupd.size}…`;await S.db.doc('projects/'+id).update(patch)}
+    $('#importxl').close();render();toast(`Updated ${pupd.size} projects`);
+  }catch(e){prev.textContent='Stopped: '+(e?.message||e)+'. Everything saved before this point is kept; running the import again skips it.';$('#xlgo').disabled=false}
+}
 // ---- member self-entry ----
 const JOIN_KEY='sibc-join';
 function pendingJoin(){const h=location.hash.match(/^#join-([A-Za-z0-9]+)-([A-Za-z0-9]+)$/);if(h){try{localStorage.setItem(JOIN_KEY,h[1]+'-'+h[2])}catch(e){}return {pid:h[1],code:h[2]}}
@@ -546,6 +640,9 @@ document.addEventListener('click',e=>{
   else if(t.id==='newp')newProject();
   else if(t.id==='newseasonbtn')seasonDialog();
   else if(t.id==='plpastebtn')plDialog();
+  else if(t.id==='xlbtn')xlDialog();
+  else if(t.id==='xlclose')$('#importxl').close();
+  else if(t.id==='xlgo')xlImport();
   else if(t.id==='plclose')$('#plpaste').close();
   else if(t.id==='pladd')plAdd();
   else if(t.id==='newjoin')confirmOrGo(t,async()=>{const code=Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);await save(S.db.doc('projects/'+S.open),{joinCode:code});panel()});
@@ -563,6 +660,9 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.open)closePanel();if(e.key==='Enter'&&e.target.dataset?.open)openPanel(e.target.dataset.open)});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='pastearea'){pastePreview();return}if(t.id==='plarea'){plParse();return}if(t.dataset?.ns!==undefined){nsCount();return}if(t.id==='q'){S.q=t.value;render()}else if(t.id==='pq'){S.pq=t.value;render()}});
 document.addEventListener('change',e=>{
+  if(e.target.id==='xlfile'&&e.target.files[0]){XL=null;xlRead(e.target.files[0]);return}
+  if(e.target.id==='xlseason'){const f=$('#xlfile').files[0];XL=null;if(f)xlRead(f);return}
+  if(e.target.dataset.xlfix!==undefined&&XL){const v=e.target.value;if(v)XL.fix[e.target.dataset.xlfix]=v;else delete XL.fix[e.target.dataset.xlfix];xlRead(XL.file);return}
   if(e.target.dataset.plcol!==undefined){plMap[+e.target.dataset.plcol]=e.target.value;plPreview();return}
   if(e.target.dataset.plfix!==undefined){const v=e.target.value;if(v)plFix[+e.target.dataset.plfix]=v;else delete plFix[+e.target.dataset.plfix];plPreview();return}
   const t=e.target,val=t.type==='checkbox'?t.checked:t.type==='number'?+t.value:t.value.trim();

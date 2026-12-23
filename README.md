@@ -12,8 +12,9 @@ Supabase database. Neither needs a credit card.
 | Person | Sees | Can change |
 |---|---|---|
 | Exec board member (listed in the `board` table) | Everything | Everything, plus undo anyone's change |
+| Advisor (listed in the `advisors` table) | Everything the exec board sees | Nothing, view only |
 | Division director (listed in the `directors` table) | Their division's projects and teams, and bus days | Their division's lineup (add, remove, start the new season), leaders and teams |
-| Project leader (listed as "Project Leader" on a team, with their ND email) | Only their own project, its team, and bus days | Their project's details and team; presses **Confirm** when it's right |
+| Project leader (listed as "Project Leader" on a team, with their ND email) | Only their own project, its team, and bus days | Their project's details and team, marks the roster final and confirms. Can't change the ND Central request or dues |
 | Team member with a project's sign-up link | Only their own entry | Their own name, 900 number, cell and birthday |
 | Anyone else | Nothing | Nothing |
 
@@ -59,12 +60,19 @@ protect the data, so never put the Supabase **service_role** key in this reposit
 - **Add a division director:** SQL Editor: `insert into directors(email, division) values ('name@nd.edu', 'Finance');` (division spelled exactly as in the roster; one row per division).
 - **Give a project leader access:** add them to their project's team as **Project Leader** with
   their ND email. They can sign in right away and see only that project.
-- **New season:** the season is set once in `config.js` (`currentSeason`, now "Spring 2027"), so nobody types it. Each semester, edit that one line on GitHub (e.g. to "Fall 2027"). Then on the Projects page, **Carry projects into …** copies the ticked returning projects from the previous season; ones already carried over are marked, so co-directors can safely add ones that were missed. New projects always go into the current season.
-- **Removing people:** open the project and press **Remove**; the person disappears at once and **Undo** shows for 10 seconds. Tick **Select** on several people to remove them together. Later, board members and directors can undo a removal under **Recent changes** on the project.
-- **All project leaders at once:** Projects page > **Paste project leaders**. Paste the Qualtrics export with its header row, confirm what each column is, fix any rows whose project didn't match, then add.
-- **Contacts and locations from last year's master roster (exec board only):** Projects page > **Import contacts and locations**, then pick the whole master roster Excel file. Only the Confirmed Projects and Travel Dates and Location tabs are read, in your browser; every other tab is ignored and nothing about students is saved. It fills blank company contacts, cities and office addresses (also on projects carried into the new season), never touches travel dates, and lists any differences so you can tick which to replace.
-- **Members enter their own details:** on a project, **Create sign-up link**. Share the link or QR code; members sign in with their school Google account and fill in only their own entry.
-- **Adding a team fast:** on a project, **Paste a team from a spreadsheet** takes rows copied from Excel, Google Sheets or a form export, with or without a header row.
+- **Add an advisor:** Table Editor > `advisors` > insert their lowercase email. Being on the chaperone list doesn't give anyone access.
+- **New season:** the season is set once in `config.js` (`currentSeason`, now "Spring 2027"). Each semester, edit that one line on GitHub (e.g. to "Fall 2027"). Then on the Projects page, **Choose … projects**: tick the ones coming back and add any new companies. Projects already carried over are marked, so co-directors can safely add ones that were missed.
+- **Sign up project leaders:** Projects > More tools > **Sign up project leaders**. Open sign-up, put the QR code on the screen at the training meeting, then approve people as they come in. Approving someone is what gives them access. Or use **Paste project leaders** with a Qualtrics export.
+- **Teams:** on a project's Final roster step, **Share sign-up link** gives a link and QR code; members sign in with their school Google account and fill in only their own entry. **Paste a list** and **Add by hand** also work.
+- **Final roster:** once everyone is in with complete details, a project leader presses **Roster is final**. The project then shows as ready for the COOs (Home > ND Central request) and the CFO (Home > Dues). If the roster changes later, both are told who changed, and the leaders mark it final again.
+- **Due dates and the Monica form:** Projects > More tools > **Due dates and Monica form** (exec board). Blank means nothing shows as late. Once the form link is saved, every project's leaders see it on their Monica step.
+- **Travel:** the Travel page groups teams by day, works out how many buses each Chicago day needs, and lets the board pick chaperones. The chaperone list is the exec board and directors, plus anyone added by name; untick people who shouldn't be offered.
+- **Removing people:** open the project and press **Remove**; **Undo** shows for 10 seconds. Tick several people to remove them together. Later, board members and directors can undo a removal under **Recent changes**.
+- **Contacts and locations from last year's master roster (exec board only):** Projects > More tools > **Import contacts and locations**, then pick the whole master roster Excel file. Only the Confirmed Projects and Travel Dates and Location tabs are read, in your browser; nothing about students is saved. It fills blank company contacts, cities and office addresses, never touches travel dates, and lists any differences so you can tick which to replace.
+
+## Updating the database rules
+`schema.sql` is safe to run again on the live database. The page works without the newest part (v3), but
+due dates, leader sign-up, the chaperone list settings and advisors stay hidden until it has been run.
 
 ## Handing it over
 Add next year's leaders as members of the Supabase organization and the GitHub repository (or
